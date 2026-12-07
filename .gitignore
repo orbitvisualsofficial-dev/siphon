@@ -14,3 +14,9 @@ image-keys.json
 settings.json
 caption-styles.json
 cookies.txt
+
+vaani/.venv/
+vaani/models/
+vaani/tmp/
+__pycache__/
+.pytest_cache/

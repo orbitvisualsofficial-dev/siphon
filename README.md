@@ -23,7 +23,7 @@ Search YouTube, Pinterest or images, or paste a link. Preview the video, set In/
 17 text animation presets: Soft Rise, Bloom, Focus Pull, Line Lift, Pop In, Word Spring, Spring Rise, Cascade, Drizzle, Settle, Tighten, Glint, Twirl In, Slant Slide, Flare, Type On, Mist. Each animates by word, line or character with adjustable duration, stagger, ease, blur, scale and drift.
 
 ### Captions tab
-Transcribe audio/video (local Whisper engine, see below), edit words and lines, choose from caption style presets (Clean, Bold Pop, Boxed, Minimal and more) with saved custom styles, place captions on the timeline/comp, or export **SRT**.
+Transcribe audio/video with the bundled Vaani engine (local Whisper, nothing leaves your PC), edit words and lines, choose from caption style presets (Clean, Bold Pop, Boxed, Minimal and more) with saved custom styles, place captions on the timeline/comp, or export **SRT**.
 
 ### Grid tab
 Build grid transitions from layers/clips.
@@ -37,7 +37,7 @@ Settings: output folder, yt-dlp / ffmpeg paths, cookies, import behaviour, appea
 ## Requirements
 - Windows 10/11, After Effects and/or Premiere Pro (CEP 6+; tested on recent CC versions)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org/) on PATH (or set in Settings)
-- Optional: a local Whisper transcription server on `127.0.0.1:8765` for the Captions tab (the panel looks for it in `%USERPROFILE%\LocalTranscriber`, configurable in the Captions Advanced view)
+- Optional, for the Captions tab: the bundled **Vaani** local transcriber in [`vaani/`](vaani/) (Whisper large-v3-turbo, Python 3.12, NVIDIA GPU recommended). Setup: [vaani/README.md](vaani/README.md). Siphon starts it automatically on `127.0.0.1:8765`; the folder is configurable in the Captions Advanced view (default `%USERPROFILE%\LocalTranscriber`, so copy or point it to the `vaani` folder).
 
 ## Install
 
@@ -65,3 +65,4 @@ Only download content you own or have permission to use, and respect each platfo
 
 ## License
 MIT - see [LICENSE](LICENSE).
+
