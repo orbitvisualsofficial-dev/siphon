@@ -1,0 +1,28 @@
+/* Siphon Text tab: Preview + Presets (chips) on the left, Controls (scrub fields) on the right. Shares the cp-* card styles from css/captions.css. */
+#text{flex:1;min-height:0;overflow:hidden;padding:0 8px 8px;display:flex;flex-direction:column}
+#textBody{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:minmax(0,1fr);gap:8px;overflow:hidden}
+#text:not(.hide) #textBody{animation:trIn 250ms var(--ease)}
+.ta-pv{flex:1 1 0}
+.ta-pr{flex:1.5 1 0}
+.ta-ctl{flex:1 1 auto}
+
+/* preview: dark rounded box with the sample text */
+.ta-frame{position:relative;flex:1 1 auto;min-height:50px;border-radius:8px;overflow:hidden;background:var(--black);box-shadow:0 0 0 1px var(--line-2);display:flex;align-items:center;justify-content:center}
+.ta-stage{text-align:center;padding:0 10px;color:#fff;font-size:19px;line-height:25px;font-weight:600;letter-spacing:-.01em}
+.ta-ln{white-space:nowrap}
+.ta-u,.ta-w{display:inline-block}
+.ta-ln.ta-u{display:block}
+
+/* preset chips */
+.ta-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(28px,1fr);gap:5px}
+.ta-chip{min-width:0;padding:0 6px;border-radius:8px;background:var(--s2);color:var(--t2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .12s,color .12s}
+.ta-chip:hover{background:var(--s3);color:var(--t1)}
+.ta-chip.sel{background:var(--accent-lo);color:var(--accent);font-weight:600}
+
+/* controls */
+.ta-cells{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px;align-content:start;padding-top:2px}
+.ta-segrow{grid-column:1/-1;display:flex;align-items:center;gap:8px;min-width:0}
+.ta-segl{flex:none;width:52px;padding-left:4px;font-size:12.5px;color:var(--t2)}
+.ta-segrow .cp-seg.tog{flex:1 1 auto}
+.ta-cells .nf,.ta-cells .cp-seg.tog{height:36px}
+.ta-cells .cp-seg .seg{height:32px}

@@ -1,0 +1,16 @@
+﻿# backups and scratch
+_backup_*/
+*.bak
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
+node_modules/
+
+# local secrets / user data (the panel stores these in %APPDATA%\Siphon, never in the repo)
+*.env
+.env*
+image-keys.json
+settings.json
+caption-styles.json
+cookies.txt

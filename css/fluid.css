@@ -1,0 +1,45 @@
+/* Siphon fluid layer (loaded last). transform/opacity only; no blur, no aspect-ratio.
+   Motion off / reduced is handled in js (window.SIPHON_MOTION) and by the html.motion-off rule below. */
+:root{--fl-ease:cubic-bezier(.2,.8,.2,1);--fl-sheet:cubic-bezier(.32,.72,0,1);--fl-spring:cubic-bezier(.34,1.4,.64,1)}
+
+/* hand over to JS-driven enters (avoid double animation) */
+#tools:not(.hide) #toolsBody{animation:none}
+.tcard.open .tbody{animation:none}
+#results .card{animation:none}
+#player.sheet{animation:none}
+.fl-ghost{pointer-events:none!important;animation:none!important}
+
+/* sliding pill: ::before driven by vars set in fluid.js */
+.tog.fl-tog,.mode.fl-tog{isolation:isolate}
+.fl-tog:before{content:"";position:absolute;left:0;top:0;z-index:0;width:var(--fl-w,0);height:var(--fl-h,0);
+  border-radius:99px;background:var(--s3);pointer-events:none;opacity:var(--fl-o,0);
+  transform:translate(var(--fl-x,0),var(--fl-y,0));
+  transition:transform 320ms var(--fl-spring),width 320ms var(--fl-spring),height 200ms var(--fl-ease),opacity 160ms}
+.fl-tog.fl-snap:before{transition:none}
+.fl-tog>.seg{position:relative;z-index:1}
+.tog.fl-tog>.seg.on,.mode.fl-tog>.seg.on{background:transparent}
+.tog.fl-tog>.seg,.mode.fl-tog>.seg{transition:color 200ms var(--fl-ease),transform 260ms var(--fl-spring)}
+
+/* press feedback + hover lift (spring release, quick press) */
+.tbtn,.primary,.seg,.abtn,.tgo,.mini,.ghost,.icon,#dl{transition:transform 260ms var(--fl-spring),background-color 200ms,color 200ms,opacity 200ms,border-color 120ms}
+.tbtn:active,.primary:active,.seg:active,.abtn:active,.tgo:active,.mini:active,.ghost:active,.icon:active,#dl:active{transform:scale(.97);transition-duration:80ms,200ms,200ms,200ms,120ms}
+@media (hover:hover){
+  .tbtn:hover:not(:disabled):not(:active),.abtn:hover:not(:disabled):not(:active),.tgo:hover:not(:disabled):not(:active),.primary:hover:not(:disabled):not(:active),.mini:hover:not(:disabled):not(:active){transform:translateY(-1px)}
+}
+
+/* focus rings ease in */
+@keyframes flRing{from{outline-offset:0;outline-color:transparent}to{outline-offset:2px}}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;animation:flRing 160ms var(--fl-ease)}
+input:focus-visible,select:focus-visible{transition:box-shadow 160ms var(--fl-ease),background-color 160ms}
+
+/* card chrome */
+.thead{transition:background-color 160ms var(--fl-ease)}
+.chev{transition:transform 260ms var(--fl-spring)}
+.tcard{transition:background-color 200ms}
+
+/* toast / drawers ease (enter via motion.css keyframes, curves tuned here) */
+.drawer{animation-duration:340ms;animation-timing-function:var(--fl-sheet)}
+#toast{animation-duration:260ms;animation-timing-function:var(--fl-spring)}
+
+html.motion-off .fl-tog:before,html.motion-off .fl-tog>.seg{transition-duration:.01ms!important}
+@media (prefers-reduced-motion:reduce){.fl-tog:before{transition-duration:.01ms!important}}

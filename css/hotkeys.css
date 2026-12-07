@@ -1,0 +1,5 @@
+/* Siphon shortcut layer (R0): "press a shortcut" buttons and the helper note in Settings. Theme variables only. */
+.sk-cap{transition:background-color 160ms var(--ease,ease),color 160ms var(--ease,ease)}
+.sk-cap.cap{background:var(--accent-lo);color:var(--accent);font-size:11px;line-height:14px;white-space:normal;text-align:center}
+.sk-cap.bad{color:var(--err)}
+.sk-note{margin-top:8px;font-size:11px;line-height:15px;color:var(--t3)}

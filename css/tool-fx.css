@@ -1,0 +1,23 @@
+﻿/* FX console list (shown in Settings > Shortcuts) */
+.fxbar{display:flex;gap:6px;align-items:center;margin-top:10px}
+.fxq{flex:1;min-width:0;height:36px;font-size:13px;padding:0 12px;background:var(--s2);border-radius:var(--r2)}
+.fxq:focus{background:var(--s3)}
+.fxlist{margin-top:8px;max-height:260px;overflow-y:auto;overflow-x:hidden;border-radius:var(--r2);background:var(--s2);position:relative}
+.fxlist::-webkit-scrollbar{width:8px}
+.fxlist::-webkit-scrollbar-track{background:transparent}
+.fxlist::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:4px}
+.fxgrp{padding:8px 10px 4px;font-size:11px;font-weight:600;color:var(--t3)}
+.fxrow{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 6px 0 10px;cursor:pointer;transition:background-color .12s;animation:toolsIn 160ms var(--ease)}
+.fxrow:hover{background:var(--hover)}
+.fxrow.on{background:var(--s3)}
+.fxrow.flash{background:var(--accent-lo)}
+.fxn{flex:1 1 auto;min-width:0;font-size:13px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fxc{flex:0 1 38%;min-width:0;font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}
+.fxstar{flex:none;width:24px;height:24px;display:flex;align-items:center;justify-content:center;border-radius:6px;color:var(--t3);transition:color .15s,transform 80ms var(--ease)}
+.fxstar:hover{color:var(--t1)}
+.fxstar:active{transform:scale(.9)}
+.fxstar.on{color:var(--accent)}
+.fxstar.on svg{fill:currentColor}
+.fxempty{padding:14px 10px;font-size:12px;color:var(--t3);text-align:center}
+.fxstat{margin-top:8px}
+@media (max-width:380px){.fxc{display:none}}

@@ -1,0 +1,73 @@
+/* Siphon motion layer. transform + opacity only. No will-change on cards, no blur. */
+
+/* ---- Results cards: fade + rise, staggered for the first 12 ---- */
+@keyframes cardIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+#results .card{animation:cardIn 300ms var(--ease,cubic-bezier(.2,.8,.2,1)) backwards;transition:transform 250ms var(--ease,cubic-bezier(.2,.8,.2,1)),border-color 120ms,opacity 250ms}
+#results .card:nth-child(1){animation-delay:0ms}
+#results .card:nth-child(2){animation-delay:30ms}
+#results .card:nth-child(3){animation-delay:60ms}
+#results .card:nth-child(4){animation-delay:90ms}
+#results .card:nth-child(5){animation-delay:120ms}
+#results .card:nth-child(6){animation-delay:150ms}
+#results .card:nth-child(7){animation-delay:180ms}
+#results .card:nth-child(8){animation-delay:210ms}
+#results .card:nth-child(9){animation-delay:240ms}
+#results .card:nth-child(10){animation-delay:270ms}
+#results .card:nth-child(11){animation-delay:300ms}
+#results .card:nth-child(12){animation-delay:330ms}
+.card .thumb img{transition:transform 250ms var(--ease,cubic-bezier(.2,.8,.2,1))}
+.card:hover{transform:translateY(-2px)}
+.card:hover .thumb img{transform:scale(1.03)}
+.card:active{transform:scale(.98);transition-duration:80ms}
+
+/* ---- Skeleton: opacity pulse (replaces the old background-position shimmer) ---- */
+@keyframes skelPulse{0%,100%{opacity:.55}50%{opacity:1}}
+.skel{animation:skelPulse 1.4s ease-in-out infinite}
+
+/* ---- Player sheet, drawers, toast (animate on display change when .hide is removed) ---- */
+@keyframes sheetIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:translateY(0)}}
+@keyframes drawerIn{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes toastIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+#player.sheet{animation:sheetIn 300ms var(--ease,cubic-bezier(.2,.8,.2,1))}
+.drawer{animation:drawerIn 300ms var(--ease,cubic-bezier(.2,.8,.2,1))}
+#toast{animation:toastIn 250ms var(--ease,cubic-bezier(.2,.8,.2,1))}
+
+/* ---- Video loader: fade in + subtle text pulse ---- */
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes vloadPulse{0%,100%{opacity:.55}50%{opacity:1}}
+.vload{animation:fadeIn 200ms ease-out}
+#vload{animation:fadeIn 200ms ease-out,vloadPulse 1.2s ease-in-out 200ms infinite}
+
+/* ---- Button press (80ms) and segmented crossfade ---- */
+.primary,.mini,.ghost,.icon,.seg,#dl{transition:transform 80ms var(--ease,cubic-bezier(.2,.8,.2,1)),background-color 200ms,color 200ms,opacity 200ms,border-color 120ms}
+.primary:active,.mini:active,.ghost:active,.icon:active,.seg:active,#dl:active{transform:scale(.97)}
+
+/* ---- Queue count badge pop (plays when badge becomes visible) ---- */
+@keyframes badgePop{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:scale(1)}}
+#qCount{animation:badgePop 250ms var(--spring,cubic-bezier(.34,1.56,.64,1))}
+
+/* ---- Trim box reveal, handles, playhead ---- */
+@keyframes trimIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+#trimBox{animation:trimIn 200ms var(--ease,cubic-bezier(.2,.8,.2,1))}
+.handle:active{transform:scale(1.1)}
+.ph,#ph{transition:none!important;animation:none!important} /* playhead tracks video exactly */
+
+/* ---- Video feedback chip (.show toggled by JS) ---- */
+@keyframes vtoastPop{
+  0%{opacity:0;transform:scale(.9)}
+  15%{opacity:1;transform:scale(1)}
+  70%{opacity:1;transform:scale(1.05)}
+  100%{opacity:0;transform:scale(1.05)}
+}
+.vtoast{pointer-events:none;opacity:0}
+.vtoast.show{animation:vtoastPop 700ms var(--ease,cubic-bezier(.2,.8,.2,1)) forwards}
+
+/* ---- Indeterminate progress: translateX instead of margin-left ---- */
+@keyframes indSlide{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+.bar.ind i{width:35%;margin-left:0!important;animation:indSlide 1.2s ease-in-out infinite}
+
+/* ---- Reduced motion / user opt-out ---- */
+@media (prefers-reduced-motion:reduce){
+  *,*:before,*:after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+html.motion-off *,html.motion-off *:before,html.motion-off *:after{animation-duration:.01ms!important;animation-delay:0s!important;animation-iteration-count:1!important;transition-duration:.01ms!important}

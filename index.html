@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Siphon</title>
+<link rel="stylesheet" href="css/style.css?v=1796677313">
+<link rel="stylesheet" href="css/motion.css?v=1796677313">
+<link rel="stylesheet" href="css/appearance.css?v=1796677313">
+<link rel="stylesheet" href="css/tools.css?v=1796677313">
+<link rel="stylesheet" href="css/transcribe.css?v=1796677313">
+<link rel="stylesheet" href="css/captions.css?v=1796691001">
+<link rel="stylesheet" href="css/tool-wheel.css?v=1796677313">
+<link rel="stylesheet" href="css/tool-fx.css?v=1796677313">
+<link rel="stylesheet" href="css/tool-graph.css?v=1796677313">
+<link rel="stylesheet" href="css/tool-carousel.css?v=1796677313">
+<link rel="stylesheet" href="css/tool-motion.css?v=1796677313">
+<link rel="stylesheet" href="css/tool-bounce.css?v=1796677313">
+<link rel="stylesheet" href="css/hotkeys.css?v=1796677313">
+<link rel="stylesheet" href="css/shortcuts.css?v=1796677313">
+<link rel="stylesheet" href="css/tool-textanim.css?v=1796691001">
+<link rel="stylesheet" href="css/images.css?v=1796677313">
+<link rel="stylesheet" href="css/fluid.css?v=1796677313">
+<script src="js/theme.js?v=1796677313"></script>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="logo"><svg class="lg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Siphon</span><em id="hostBadge">--</em></div>
+    <div class="tog" id="modeSw"><button id="mDl" class="seg on">Download</button><button id="mTools" class="seg">Tools</button><button id="mGrid" class="seg">Grid</button><button id="mTr" class="seg">Captions</button><button id="mText" class="seg">Text</button></div>
+    <div class="hbtns">
+      <button id="btnQueue" class="icon" title="Downloads" aria-label="Downloads"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 15v3a2 2 0 002 2h10a2 2 0 002-2v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="qCount" class="hide">0</b></button>
+      <button id="btnSettings" class="icon" title="Settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+    </div>
+  </header>
+
+  <div class="searchrow">
+    <div class="omni">
+      <svg class="ic mag" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <input id="omni" type="text" spellcheck="false" placeholder="Search or paste a link">
+      <button id="go" class="primary">Go</button>
+    </div>
+    <div class="chips"><div class="tog"><button id="tYT" class="seg on">YouTube</button><button id="tPin" class="seg">Pinterest</button><button id="tImg" class="seg">Images</button></div><label id="vOnlyWrap" class="vonly hide"><input type="checkbox" id="vOnly" class="sw" checked> Videos only</label><span id="status" class="status"></span></div>
+  </div>
+
+  <main id="results" class="grid"><div class="empty">Search for a video or paste a link to begin.</div></main>
+
+  <section id="images" class="hide"></section>
+
+  <!-- Tools mode -->
+  <section id="tools" class="hide"><div id="toolsBody"></div></section>
+
+  <!-- Grid mode (Grid Transition, built lazily by js/tools.js) -->
+  <section id="grid" class="hide"><div id="gridBody"></div></section>
+
+  <!-- Captions mode (js/captions.js) -->
+  <section id="captions" class="hide"><div id="capBody"></div></section>
+
+  <!-- Text mode (js/tool-textanim.js mounts into #textBody via window.SiphonTextTab.mount) -->
+  <section id="text" class="hide"><div id="textBody"></div></section>
+
+  <!-- Transcribe (Vaani) = the Advanced view of the Captions mode -->
+  <section id="transcribe" class="hide"><div class="cap-backrow"><button id="capBack" class="cap-link" type="button">&larr; Back to Captions</button></div><div id="trBody"></div></section>
+
+  <!-- Player / trim view -->
+  <section id="player" class="sheet hide">
+    <div class="sheet-top"><button id="back" class="ghost"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Back</button><span id="pPlat" class="pill"></span></div>
+    <div class="pgrid">
+    <div id="pLeft" class="pleft">
+    <div class="vwrap">
+      <video id="vid" controls playsinline preload="metadata"></video>
+      <iframe id="embed" class="hide" allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      <div id="sbf" class="sbf hide"></div>
+      <div id="vload" class="vload">Loading preview...</div>
+      <div id="vtoast" class="vtoast"><i></i><span></span></div>
+    </div>
+    <div id="tbar" class="tbar">
+      <div class="keys"><button class="mini" data-seek="-10" title="Back 10s (J)">-10</button><button class="mini" data-seek="-5" title="Back 5s (Left)">-5</button><button class="mini" data-seek="-1" title="Back 1s (Shift+Left)">-1</button></div>
+      <button id="pp" class="mini hide" title="Play / pause (K)">Play</button><span class="clock"><b id="curT">00:00.00</b> / <span id="durT">00:00.00</span></span>
+      <div class="keys"><button class="mini" data-seek="1" title="Forward 1s (Shift+Right)">+1</button><button class="mini" data-seek="5" title="Forward 5s (Right)">+5</button><button class="mini" data-seek="10" title="Forward 10s (L)">+10</button></div>
+      <button id="kbHint" class="kbhint" aria-label="Keyboard shortcuts"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <div class="kbtip">
+          <div class="kbh">Keyboard shortcuts</div>
+          <div class="kbr"><kbd>Space</kbd><kbd>K</kbd><span>Play / pause</span></div>
+          <div class="kbr"><kbd>J</kbd><kbd>L</kbd><span>Back / forward 10s</span></div>
+          <div class="kbr"><kbd>&larr;</kbd><kbd>&rarr;</kbd><span>5s</span></div>
+          <div class="kbr"><kbd>Shift</kbd>+<kbd>&larr;</kbd><kbd>&rarr;</kbd><span>1s</span></div>
+          <div class="kbr"><kbd>0</kbd>-<kbd>9</kbd><span>Jump to 0-90%</span></div>
+          <div class="kbr"><kbd>Home</kbd><kbd>End</kbd><span>Start / end</span></div>
+          <div class="kbr"><kbd>,</kbd><kbd>.</kbd><span>Frame step</span></div>
+          <div class="kbr"><kbd>M</kbd><span>Mute</span></div>
+          <div class="kbr"><kbd>&uarr;</kbd><kbd>&darr;</kbd><span>Volume</span></div>
+          <div class="kbr"><kbd>&lt;</kbd><kbd>&gt;</kbd><span>Speed</span></div>
+          <div class="kbr"><kbd>F</kbd><span>Fullscreen</span></div>
+          <div class="kbr"><kbd>I</kbd><kbd>O</kbd><span>Set In / Out</span></div>
+          <div class="kbr"><kbd>Esc</kbd><span>Back</span></div>
+        </div>
+      </button>
+    </div>
+    </div>
+
+    <div id="pRight" class="pright">
+    <h2 id="pTitle"></h2>
+    <div id="pMeta" class="meta"></div>
+
+    <div class="mode">
+      <button id="mFull" class="seg on">Full video</button>
+      <button id="mClip" class="seg">Clip (In / Out)</button>
+    </div>
+
+    <div id="trimBox">
+      <div class="track" id="track">
+        <div class="fill" id="fill"></div>
+        <div class="ph" id="ph"></div>
+        <div class="handle" id="hIn" title="In point"></div>
+        <div class="handle out" id="hOut" title="Out point"></div>
+      </div>
+      <div class="times">
+        <div class="tf"><label>In <kbd>I</kbd></label><input id="tIn" value="00:00:00.00"><button id="setIn" class="mini">Set In</button></div>
+        <div class="tf mid"><label>Length</label><div id="tLen" class="len">00:00:00.00</div></div>
+        <div class="tf"><label>Out <kbd>O</kbd></label><input id="tOut" value="00:00:00.00"><button id="setOut" class="mini">Set Out</button></div>
+      </div>
+      <div class="zbar"><div class="keys"><button id="zOut" class="mini" title="Zoom out (-)">&minus;</button><button id="zIn" class="mini" title="Zoom in on playhead (+ or mouse wheel on timeline)">+</button><button id="zFit" class="mini">Fit</button></div><button id="zSel" class="ghost" title="Zoom to the In-Out range">Zoom to selection</button><span id="zInfo" class="zinfo">Whole video</span></div>
+      <div class="row"><button id="playSel" class="mini sec"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.5v13l10-6.5z" fill="currentColor"/></svg>Play selection</button><button id="resetTrim" class="ghost">Reset</button></div>
+    </div>
+
+    <div class="opts">
+      <label>Type<select id="oMode"><option value="video">Video (MP4)</option><option value="audio">Audio (WAV)</option></select></label>
+      <label>Quality<select id="oQual"><option>2160</option><option>1440</option><option selected>1080</option><option>720</option><option>480</option></select></label>
+    </div>
+    <button id="dl" class="primary big">Download</button>
+    <div id="dlBar" class="bar hide"><i id="dlFill"></i></div>
+    <div id="dlText" class="dltext"></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- Downloads drawer -->
+  <section id="queue" class="drawer hide">
+    <div class="grab"></div>
+    <div class="drawer-top"><b>Downloads</b><button id="qClose" class="ghost">Close</button></div>
+    <div id="qList"></div>
+  </section>
+
+  <!-- Settings -->
+  <section id="settings" class="drawer hide">
+    <div class="grab"></div>
+    <div class="drawer-top"><b>Settings</b><button id="sClose" class="ghost">Close</button></div>
+    <div id="setTabs" class="settabs"></div>
+    <div id="setGeneral">
+    <div id="health" class="health">Checking tools...</div>
+    <div class="grp">
+    <label class="f">Download folder<div class="inl"><input id="sOut"><button id="pickOut" class="mini">Browse</button></div></label>
+    <label class="f">yt-dlp path<input id="sYt" placeholder="yt-dlp"></label>
+    <label class="f">ffmpeg folder (optional)<input id="sFf" placeholder="leave empty to use PATH"></label>
+    </div>
+    <div class="grp">
+    <label class="f">Cookies from browser (Instagram / age-gated)
+      <select id="sCookie"><option value="">None</option><option>firefox</option><option>edge</option><option>chrome</option><option>brave</option></select></label>
+    <label class="f">...or cookies.txt file<div class="inl"><input id="sCookieFile"><button id="pickCookie" class="mini">Browse</button></div></label>
+    <label class="f">Obsidian log note<input id="sVault"></label>
+    </div>
+    <div class="grp">
+    <label class="chk"><span>Always re-encode to H.264 (slower, safest)</span><input type="checkbox" id="sRecode" class="sw"></label>
+    <label class="chk"><span>Auto-import into project when done</span><input type="checkbox" id="sImport" class="sw"></label>
+    <label class="chk"><span>Also add to timeline / comp</span><input type="checkbox" id="sTimeline" class="sw"></label>
+    </div>
+    <button id="sSave" class="primary big">Save</button>
+    <p class="note">Only download content you own or have permission to use. Respect each platform's terms.</p>
+    </div>
+    <div id="setAppearance" class="hide"></div>
+<div id="setShortcuts" class="hide"></div>
+  </section>
+
+  <div id="toast" class="toast hide"></div>
+</div>
+<script src="js/cs.js?v=1796677313"></script>
+<script src="js/engine.js?v=1796677313"></script>
+<div id="sbtip" class="sbtip hide"><div></div><span></span></div>
+<script src="js/storyboard.js?v=1796677313"></script>
+<script src="js/main.js?v=1796677313"></script>
+<script src="js/toolkit.js?v=1796677313"></script>
+<script src="js/hotkeys.js?v=1796677313"></script>
+<script src="js/tools.js?v=1796691001"></script>
+<script src="js/tool-wheel.js?v=1796677313"></script>
+<script src="js/fxrank.js?v=1796677313"></script>
+<script src="js/tool-fx.js?v=1796677313"></script>
+<script src="js/tool-graph.js?v=1796677313"></script>
+<script src="js/tool-carousel.js?v=1796677313"></script>
+<script src="js/tool-motion.js?v=1796677313"></script>
+<script src="js/tool-bounce.js?v=1796677313"></script>
+<script src="js/shortcuts.js?v=1796677313"></script>
+<script src="js/tool-textanim.js?v=1796691001"></script>
+<script src="js/transcribe.js?v=1796677313"></script>
+<script src="js/captions.js?v=1796691001"></script>
+<script src="js/imgengine.js?v=1796677313"></script>
+<script src="js/images.js?v=1796677313"></script>
+<script src="js/fluid.js?v=1796677313"></script>
+</body>
+</html>

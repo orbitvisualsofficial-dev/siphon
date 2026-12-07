@@ -1,0 +1,20 @@
+/* Siphon Carousel card. Theme variables only. */
+.carprev{height:130px;margin-bottom:10px;border-radius:var(--r2);background:var(--s2);overflow:hidden}
+.carprev svg{display:block;width:100%;height:100%}
+.carprev rect{transition:all 200ms var(--ease)}
+.carseg{margin-bottom:6px;background:var(--s2)}
+.carseg .seg{flex:1;padding:0 4px;height:28px;font-size:12px}
+.carseg .seg.on{background:var(--s3);color:var(--t1)}
+.carfields{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.carrow{display:block}
+.carrow.hide{display:none}
+.cartop{display:flex;justify-content:space-between;font-size:11px;font-weight:500;color:var(--t2);margin-bottom:4px}
+.cartop em{font-style:normal;color:var(--t1)}
+.carrange{-webkit-appearance:none;appearance:none;display:block;width:100%;height:4px;border-radius:2px;background:var(--s3);outline:none;padding:0;margin:8px 0}
+.carrange::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;transition:transform 120ms var(--ease)}
+.carrange::-webkit-slider-thumb:hover{transform:scale(1.2)}
+
+.carprev{width:100%;display:block}
+.carbtns{display:flex;gap:8px;align-items:center;margin-top:10px}
+.carbtns .tgo{flex:1;margin-top:0}
+.carseg{display:flex;flex-wrap:wrap}

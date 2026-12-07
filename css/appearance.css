@@ -1,0 +1,74 @@
+/* Settings > Appearance. Uses only theme variables. Motion lives in motion.css. */
+
+/* settings tab strip (.tog/.seg base styles come from style.css; these are fallbacks for layout only) */
+.settabs{display:flex;margin:0 0 16px}
+.settabs .tog{display:flex;width:100%}
+.settabs .tog button{flex:1}
+
+#setAppearance.hide,#setGeneral.hide{display:none}
+.ap-custom.hide,.ap-warn.hide{display:none}
+
+.ap-h{font-size:11px;line-height:14px;font-weight:500;letter-spacing:.01em;color:var(--t2);margin:16px 0 8px}
+#setAppearance>.ap-h:first-child{margin-top:0}
+
+/* preset tiles */
+.ap-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:12px}
+.ap-tile{display:block;width:100%;margin:0;padding:8px;text-align:left;font:inherit;color:var(--t1);
+  background:var(--s1);border:1px solid var(--line);border-radius:var(--r2);cursor:pointer;
+  transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.ap-tile:hover{background:var(--s2);border-color:var(--line-2)}
+.ap-tile:focus{outline:none;border-color:var(--accent)}
+.ap-tile.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.ap-sw{height:48px;border-radius:var(--r1);overflow:hidden;border:1px solid var(--line)}
+.ap-sw-bg{position:relative;width:100%;height:100%}
+.ap-sw-card{position:absolute;left:8px;right:8px;top:8px;bottom:8px;border-radius:var(--r1)}
+.ap-sw-acc{position:absolute;left:6px;bottom:6px;width:22px;height:8px;border-radius:99px}
+.ap-sw-custom{display:flex;align-items:center;justify-content:center;background:var(--s2);color:var(--t2)}
+.ap-plus{font-size:20px;line-height:1}
+.ap-name{margin-top:8px;font-size:12px;line-height:16px;color:var(--t1)}
+
+/* custom controls */
+.ap-custom{margin-top:12px;padding:12px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r2)}
+.ap-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;min-height:32px}
+.ap-custom>.ap-row:first-child{margin-top:0}
+.ap-label{font-size:12px;line-height:16px;color:var(--t2);flex:0 0 auto}
+.ap-row .tog{flex:0 1 auto}
+.ap-hex{display:flex;align-items:center;gap:8px}
+.ap-hextxt{width:84px;height:32px;box-sizing:border-box;padding:0 8px;font:inherit;font-size:12px;
+  font-family:Consolas,"Cascadia Mono",monospace;color:var(--t1);background:var(--bg);
+  border:1px solid var(--line-2);border-radius:var(--r1);transition:border-color .15s var(--ease)}
+.ap-hextxt:focus{outline:none;border-color:var(--accent)}
+.ap-hextxt.bad{border-color:#ff453a}
+.ap-color{width:32px;height:32px;box-sizing:border-box;padding:2px;margin:0;background:var(--bg);
+  border:1px solid var(--line-2);border-radius:var(--r1);cursor:pointer}
+.ap-range{flex:1 1 120px;min-width:80px;max-width:220px;margin:0;accent-color:var(--accent)}
+.ap-warn{margin-top:12px;padding:8px 12px;font-size:12px;line-height:16px;color:#ffd60a;
+  background:var(--bg);border:1px solid var(--line-2);border-radius:var(--r1)}
+
+#setAppearance>.ap-row{padding:0 2px}
+
+/* live preview strip */
+.ap-prev{padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r2)}
+.ap-prev-card{padding:12px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r2)}
+.ap-prev-title{font-size:13px;line-height:18px;font-weight:500;color:var(--t1)}
+.ap-prev-meta{margin:2px 0 12px;font-size:12px;line-height:16px;color:var(--t2)}
+.ap-prev-btn{display:inline-block;height:32px;padding:0 16px;margin:0;font:inherit;font-size:13px;font-weight:500;
+  color:var(--on-accent);background:var(--accent);border:0;border-radius:var(--r1);cursor:default}
+.ap-prev-tl{position:relative;height:28px;margin-top:12px;background:var(--s2);border-radius:var(--r1)}
+.ap-prev-range{position:absolute;left:22%;right:30%;top:0;bottom:0;background:var(--accent-lo);
+  border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
+.ap-prev-h{position:absolute;top:-3px;bottom:-3px;width:6px;background:var(--accent);border-radius:var(--r1)}
+.ap-prev-h1{left:calc(22% - 3px)}
+.ap-prev-h2{right:calc(30% - 3px)}
+
+.ap-reset{display:block;margin:16px 0 0;height:32px;padding:0 12px;font:inherit;font-size:13px;color:var(--t2);
+  background:transparent;border:1px solid var(--line-2);border-radius:var(--r1);cursor:pointer;
+  transition:color .15s var(--ease),border-color .15s var(--ease)}
+.ap-reset:hover{color:var(--t1);border-color:var(--t3)}
+.ap-reset:focus{outline:none;border-color:var(--accent)}
+
+/* Motion setting. "off" kills all animation/transition. "reduced" is handled by
+   css/motion.css and js via --motion-scale / window.SIPHON_MOTION (0.5). */
+html.motion-off *,html.motion-off *:before,html.motion-off *:after{
+  animation-duration:.01ms!important;animation-delay:0s!important;
+  transition-duration:.01ms!important;transition-delay:0s!important}

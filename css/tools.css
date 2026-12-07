@@ -1,0 +1,344 @@
+/* Siphon Tools mode. Only theme variables; transform/opacity animation only. */
+.tl-hold{display:none!important}
+header #modeSw .seg{padding:0 10px;height:26px}
+#modeSw{flex:none}
+@media (max-width:380px){
+  header{padding:0 10px}
+  .logo em{display:none}
+  .hbtns .icon{width:28px}
+}
+
+#tools,#grid,#text{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 24px}
+#tools::-webkit-scrollbar{width:8px}
+#tools::-webkit-scrollbar-track{background:transparent}
+#tools::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:4px}
+#tools::-webkit-scrollbar-thumb:hover{background:var(--t3)}
+@keyframes toolsIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+#tools:not(.hide) #toolsBody,#grid:not(.hide) #gridBody{animation:toolsIn 250ms var(--ease)}
+
+.tstatus{font-size:12px;line-height:16px;color:var(--t2);background:var(--s1);border-radius:var(--r2);padding:8px 12px;margin-bottom:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tstatus.bad{color:var(--t1);background:var(--accent-lo)}
+
+.tcards{display:flex;flex-direction:column;gap:12px}
+.tcard{background:var(--s1);border-radius:var(--r3);overflow:hidden}
+.thead{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:40px;padding:0 14px;font-size:14px;font-weight:600;color:var(--t1);text-align:left;transition:background-color .12s}
+.thead:hover{background:var(--hover)}
+.chev{width:7px;height:7px;border-right:1.6px solid var(--t2);border-bottom:1.6px solid var(--t2);transform:rotate(-45deg);transition:transform 200ms var(--ease);margin-right:3px}
+.tcard.open .chev{transform:rotate(45deg)}
+.tbody{display:none;padding:2px 14px 14px}
+.tcard.open .tbody{display:block}
+.tcard.open .tbody{animation:toolsIn 200ms var(--ease)}
+.tcard.off .tbody>*:not(.tnote){opacity:.4}
+.tlabel{font-size:11px;font-weight:500;color:var(--t2);margin-bottom:6px}
+.tnote{font-size:11px;line-height:15px;color:var(--t3);margin-top:10px}
+.tcard.open .tbody>.tnote:not(.hide){display:block}
+.tcap{font-size:11px;line-height:15px;color:var(--t3);margin-top:10px;text-align:center}
+
+.ttarget{margin-bottom:12px;background:var(--s2)}
+.ttarget .seg{flex:1;font-size:12px;padding:0 8px;height:30px}
+.ttarget .seg.on{background:var(--s3)}
+
+.trow6{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.trow2{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
+.tbtn{display:flex;align-items:center;justify-content:center;min-height:36px;height:40px;border-radius:var(--r2);background:var(--s2);color:var(--t2);transition:transform 80ms var(--ease),background-color 200ms,color 200ms}
+.tbtn:hover{background:var(--s3);color:var(--t1)}
+.tbtn:active{transform:scale(.95)}
+.tbtn.flash,.abtn.flash{background:var(--accent-lo);color:var(--accent)}
+.tbtn:disabled:hover{background:var(--s2);color:var(--t2)}
+
+.agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-width:200px;margin:0 auto}
+.abtn{display:flex;align-items:center;justify-content:center;min-height:36px;height:44px;border-radius:var(--r2);background:var(--s2);transition:transform 80ms var(--ease),background-color 200ms}
+.abtn i{display:block;width:8px;height:8px;border-radius:50%;background:var(--t3);transition:transform 160ms var(--ease),background-color 200ms}
+.abtn:hover{background:var(--s3)}
+.abtn:hover i{background:var(--accent);transform:scale(1.35)}
+.abtn:active{transform:scale(.95)}
+.abtn.flash i{background:var(--accent);transform:scale(1.35)}
+
+.gprev{width:100%;max-width:320px;margin:0 auto 12px;border-radius:var(--r2);background:var(--black);overflow:hidden;position:relative;height:0;padding-top:56.25%}
+.gprev svg{position:absolute;top:0;left:0;width:100%;height:100%;display:block}
+.gfields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tf2{display:flex;flex-direction:column;gap:4px;min-width:0}
+.tf2>span{font-size:11px;font-weight:500;color:var(--t2)}
+.tf2 input,.tf2 select{background:var(--s2);height:36px;font-size:13px;padding:0 10px}
+.tf2 input:focus,.tf2 select:focus{background:var(--s3)}
+.tf2.wide{grid-column:1/-1}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;min-height:36px}
+.frow.dim .tcol{opacity:.4}
+.chk2{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--t1);cursor:pointer}
+.tcol{width:48px;height:36px;padding:3px;border-radius:var(--r2);background:var(--s2);cursor:pointer}
+.tcol::-webkit-color-swatch-wrapper{padding:0}
+.tcol::-webkit-color-swatch{border:0;border-radius:6px}
+.tgo{display:block;width:100%;height:40px;margin-top:12px;border-radius:var(--r2);font-size:14px}
+.tgo.flash{background:var(--accent-hi)}
+
+@media (min-width:600px){
+  .tcards{display:grid;grid-template-columns:1fr 1fr;align-items:start}
+  .tcards .tcard.wide{grid-column:1/-1}
+}
+
+#grid{overflow-y:auto}
+#grid::-webkit-scrollbar{width:8px}
+#grid::-webkit-scrollbar-track{background:transparent}
+#grid::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:4px}
+#grid .tcards{display:block}#grid .tcard{max-width:560px}
+
+
+/* ---- always-expanded cards (no dropdowns): static title, body always shown ---- */
+.thead{cursor:default;min-height:34px;font-size:13px;pointer-events:none}
+.thead:hover{background:transparent}
+.chev{display:none}
+.tbody{display:block;padding:0 12px 12px}
+.tcard.open .tbody{animation:none}
+.tcard{min-width:0}
+
+/* ===== Tools tab redesign: one screen, no scroll, always-open cards. Everything scoped to #tools.fit (class added by js/tools.js). Theme tokens only. ===== */
+#tools.fit{overflow:hidden;padding:0 12px 12px;display:flex;flex-direction:column}
+#tools.fit #toolsBody{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;animation:none}
+#tools.fit .tstatus{flex:none;height:32px;line-height:32px;padding:0 12px;margin:4px 0 10px;font-size:12px;border-radius:var(--r2)}
+#tools.fit .tstatus.ok{color:var(--t1)}
+#tools.fit .tcards.tgrid{flex:1;min-height:0;display:grid;gap:10px;align-items:stretch;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr);overflow:hidden}
+#tools.fit .tgrid.m-m{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#tools.fit .tgrid.m-p{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+#tools.fit .tgrid.m-m .tcol3,#tools.fit .tgrid.m-p .tcol3{display:none}
+#tools.fit .tcol1,#tools.fit .tcol2,#tools.fit .tcol3{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0}
+#tools.fit .tcol1>.tcard,#tools.fit .tcol2>.tcard,#tools.fit .tcol3>.tcard{flex:0 1 auto}
+#tools.fit .tgrid .tcard.grow{flex:1 1 auto}
+#tools.fit .tgrid .tcard{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;background:var(--s1);border:1px solid var(--line-2);border-radius:var(--r3,12px);transition:opacity 160ms}
+#tools.fit .tgrid .tcard.gone{display:none}
+#tools.fit .tgrid .tcard.idle .tbody{opacity:.5}
+#tools.fit .tgrid .thead{flex:none;height:30px;min-height:30px;padding:6px 14px 0;font-size:12px;font-weight:600;color:var(--t1);justify-content:space-between;pointer-events:none}
+#tools.fit .tact{display:flex;align-items:center;gap:2px;pointer-events:auto}
+#tools.fit .ib{display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:7px;color:var(--t2);background:transparent;transition:background-color 120ms,color 120ms,transform 120ms}
+#tools.fit .ib:hover{background:var(--hover);color:var(--t1)}
+#tools.fit .ib:active{transform:scale(.94)}
+#tools.fit .ib svg{width:16px;height:16px}
+#tools.fit .tgrid .tbody{flex:1 1 auto;min-height:0;overflow:hidden;padding:6px 14px 12px;display:flex;flex-direction:column}
+#tools.fit .tgrid .tbody>div{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:6px}
+#tools.fit .tgrid .tbody>.tnote{flex:none;margin:6px 0 0;font-size:11px}
+#tools.fit .tcap,#tools.fit .tbody>div>.tnote{display:none}
+/* controls: 28 high, 11px labels */
+#tools.fit .tgrid .tbtn{height:28px;min-height:28px;min-width:0;border-radius:8px}
+#tools.fit .tgrid .tbtn svg{width:16px;height:16px}
+#tools.fit .tog{height:auto}
+#tools.fit .tog .seg{height:26px;font-size:11px;padding:0 10px}
+#tools.fit .tgrid .tgo{height:30px;min-height:30px;margin:2px 0 0;font-size:12px;border-radius:8px;display:block;width:100%}
+#tools.fit .tint{background:var(--accent-lo);color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent-lo);font-weight:600}
+#tools.fit .tint:hover{filter:brightness(1.12)}
+#tools.fit .ghost{background:transparent;color:var(--t2);box-shadow:none}
+#tools.fit .ghost:hover{background:var(--hover);color:var(--t1)}
+#tools.fit .gr-go.primary{height:34px;min-height:34px}
+#tools.fit .busy{opacity:.6;pointer-events:none}
+#tools.fit .busy:after{content:"";display:inline-block;width:11px;height:11px;margin-left:8px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;vertical-align:-2px;animation:tlspin .7s linear infinite}
+#tools.fit .done:after{content:"\2713";margin-left:6px}
+@keyframes tlspin{to{transform:rotate(360deg)}}
+/* slider row: [64 label | track | 44 value], 24 high, 12px thumb */
+#tools.fit .sl{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:6px;height:24px;font-size:11px;flex:none}
+#tools.fit .sl-l{color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools.fit .sl-v,#tools.fit .sl-n{text-align:right;color:var(--t1);font-variant-numeric:tabular-nums;font-size:11px;cursor:text}
+#tools.fit .sl-n{height:20px;width:44px;padding:0 2px;background:var(--s2);border-radius:5px;min-width:0}
+#tools.fit .sl input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:24px;margin:0;padding:0;background:transparent;cursor:pointer}
+#tools.fit .sl input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--accent) var(--p,50%),var(--s3) var(--p,50%))}
+#tools.fit .sl input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:var(--t1);border:1px solid rgba(0,0,0,.45);transition:transform 120ms}
+#tools.fit .sl input[type=range]:hover::-webkit-slider-thumb{transform:scale(1.17)}
+#tools.fit .sl input[type=range]:focus{outline:none}
+/* align / anchor */
+#tools.fit .ttarget{margin:0;background:var(--s2)}
+#tools.fit .ttarget .seg{height:22px;font-size:11px;padding:0 9px;flex:none}
+#tools.fit .al8{display:flex;align-items:center;gap:4px}
+#tools.fit .al8 .tbtn{flex:1 1 0;padding:0}
+#tools.fit .aldiv{flex:none;width:1px;height:18px;background:var(--line-2);margin:0 2px}
+#tools.fit .agrid{display:grid;grid-template-columns:repeat(3,26px);gap:6px;justify-content:center;max-width:none;margin:0 auto}
+#tools.fit .abtn{width:26px;height:26px;min-height:26px;border-radius:8px}
+/* carousel */
+#tools.fit .carseg{display:flex;gap:4px;margin:0;background:none;flex:none}
+#tools.fit .cchip{flex:1 1 0;min-width:0;height:28px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--s2);color:var(--t2);transition:background-color 120ms,color 120ms,transform 120ms}
+#tools.fit .cchip:hover{background:var(--s3);color:var(--t1)}
+#tools.fit .cchip:active{transform:scale(.96)}
+#tools.fit .cchip.on{background:var(--s3);color:var(--accent)}
+#tools.fit .cchip svg{width:16px;height:16px}
+#tools.fit .carbtns,#tools.fit .mbtns{display:flex;gap:6px;margin:2px 0 0;align-items:center}
+#tools.fit .carbtns .tgo,#tools.fit .mbtns .tgo{flex:1 1 auto;width:auto;margin:0;padding:0 6px;white-space:nowrap}
+#tools.fit .carbtns .tbtn,#tools.fit .mbtns .tbtn{flex:none;padding:0 10px;font-size:11px;width:auto}
+/* proximity + bounce previews */
+#tools.fit .mprev{display:block;width:100%;height:22px;margin:0;border-radius:6px;background:var(--s2);flex:none}
+#tools.fit .bseg{flex:none;margin:0}
+#tools.fit .bprevw{position:relative;flex:none;height:44px;margin:0;border-radius:8px}
+#tools.fit .bprevw:before{display:none}
+/* graph: the plot gets all the height left (js/tool-graph.js sizes it square) */
+#tools.fit [data-id=graph] .gr-wrap{flex:1 1 0;min-height:150px;max-width:none;margin:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#tools.fit [data-id=graph] .gr-box{flex:none;padding-top:0;width:100px;height:100px}
+#tools.fit [data-id=graph] .gr-css{flex:none;height:26px;margin:0;text-align:center;font-size:11px;font-variant-numeric:tabular-nums;background:var(--s2);border-radius:8px;width:100%}
+#tools.fit [data-id=graph] .gr-pre{flex:none;display:flex;gap:4px;margin:0;overflow:hidden}
+#tools.fit [data-id=graph] .gr-chip{flex:none;width:44px}
+#tools.fit [data-id=graph] .gr-pb{height:28px;width:44px;padding:3px;border-radius:8px}
+#tools.fit [data-id=graph] .gr-pre>.gr-pb.gr-add{width:28px}
+#tools.fit [data-id=graph] .gr-go{flex:none}
+
+#tools.fit .tcards.tgrid{transform-origin:0 0}
+
+/* Align + Anchor side by side; Align = 3x2 grid + distribute row */
+#tools.fit .tpair{display:flex;gap:10px;flex:none;min-width:0}
+#tools.fit .tpair>.tcard{flex:1 1 0;min-width:0}
+#tools.fit .tpair .thead{padding:6px 10px 0}
+#tools.fit .tpair .tbody{padding:8px 10px 12px}
+#tools.fit .alwrap{justify-content:center}
+#tools.fit .al6{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#tools.fit .al2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+#tools.fit .al6 .tbtn,#tools.fit .al2 .tbtn{height:34px;min-height:34px;padding:0}
+#tools.fit .agrid{grid-template-columns:repeat(3,30px);gap:8px}
+#tools.fit .abtn{width:30px;height:30px;min-height:30px}
+#tools.fit .tpair .tbody>div{justify-content:center}
+/* many saved curves: wrap to more rows (max 3, then scroll) instead of clipping */
+#tools.fit [data-id=graph] .gr-pre{flex-wrap:wrap;max-height:92px;overflow-x:hidden;overflow-y:auto}
+
+#tools.fit .tpair .ttarget{display:flex;margin:0 0 2px}
+#tools.fit .tpair .ttarget .seg{flex:1 1 0;padding:0 4px;height:24px}
+#tools.fit .agrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%;max-width:100%}
+#tools.fit .abtn{width:100%;height:34px;min-height:34px}
+#tools.fit .tgrid.m-w,#tools.fit .tcards.tgrid{grid-template-columns:minmax(0,1.25fr) minmax(0,1.25fr) minmax(0,1fr)}
+#tools.fit .tgrid.m-m{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#tools.fit .tgrid.m-p{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+
+/* proximity preview grows with the card */
+#tools.fit [data-id=proximity] .mprev{flex:1 1 0;height:auto;min-height:44px}
+/* carousel hover preview */
+#tools.fit [data-id=carousel] .tbody>div{position:relative}
+#tools.fit .carpv{position:absolute;left:0;right:0;bottom:0;min-height:70px;background:var(--s2);border-radius:8px;opacity:0;pointer-events:none;transition:opacity 140ms;overflow:hidden;z-index:3;box-shadow:0 0 0 1px var(--line-2)}
+#tools.fit .carpv.on{opacity:1}
+#tools.fit .carpv canvas{display:block;width:100%;height:100%}
+
+/* ===== readable text (min ~11px after the 0.85 scale floor) ===== */
+#tools.fit .tgrid .thead{font-size:13px;height:32px;min-height:32px}
+#tools.fit .sl{grid-template-columns:72px minmax(0,1fr) 52px;font-size:13px;height:28px}
+#tools.fit .sl-v,#tools.fit .sl-n{font-size:13px}
+#tools.fit .sl-n{width:52px;height:24px}
+#tools.fit .sl input[type=range]{height:28px}
+#tools.fit .sl input[type=range]::-webkit-slider-thumb{width:14px;height:14px;margin-top:-5px}
+#tools.fit .tog .seg{font-size:12.5px}
+#tools.fit .ttarget .seg{font-size:12px}
+#tools.fit .tgrid .tgo{font-size:13px;height:32px;min-height:32px}
+#tools.fit .carbtns .tbtn,#tools.fit .mbtns .tbtn{font-size:12.5px}
+#tools.fit [data-id=graph] .gr-css{font-size:13px;height:28px}
+#tools.fit .tstrow{display:flex;gap:8px;align-items:center;flex:none;margin:4px 0 10px}
+#tools.fit .tstrow .tstatus{flex:1 1 auto;min-width:0;margin:0;font-size:13px}
+#tools.fit .tres{flex:none;height:32px;padding:0 12px;border-radius:var(--r2);background:var(--s1);color:var(--t2);font-size:12.5px;transition:background-color 120ms,color 120ms}
+#tools.fit .tres:hover{background:var(--s3);color:var(--t1)}
+/* drag + resize */
+#tools.fit .tcards.tgrid{position:relative}
+#tools.fit .tgrid .thead{pointer-events:auto;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:none}
+#tools.fit .tgrid .tcard{position:relative}
+#tools.fit .tgrid .tcard.dragging{z-index:30;opacity:.85;pointer-events:none;box-shadow:0 8px 24px rgba(0,0,0,.5);cursor:grabbing}
+.tl-dragging,.tl-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+#tools.fit .dropph{flex:none;min-height:44px;height:44px;border:2px dashed var(--accent);border-radius:10px;opacity:.7;box-sizing:border-box}
+#tools.fit .tpair>.dropph{flex:1 1 0;height:auto}
+#tools.fit .tpair:empty{display:none}
+#tools.fit .rz{position:absolute;left:0;right:0;bottom:0;height:7px;cursor:ns-resize;z-index:4}
+#tools.fit .rz:hover{background:var(--accent-lo)}
+#tools.fit .rzc{position:absolute;top:0;bottom:0;width:12px;cursor:col-resize;z-index:6}
+#tools.fit .rzc:hover{background:var(--accent-lo)}
+#tools.fit .tcol1,#tools.fit .tcol2,#tools.fit .tcol3{min-height:60px}
+
+/* preview overlay over the graph plot */
+#tools.fit .gov{position:absolute;z-index:8;background:var(--s2);border-radius:10px;opacity:0;pointer-events:none;transition:opacity 140ms;overflow:hidden;box-shadow:0 0 0 1px var(--line-2)}
+#tools.fit .gov.on{opacity:1}
+#tools.fit .gov canvas{display:block;width:100%;height:100%}
+#tools.fit .govl{position:absolute;left:10px;top:8px;font-size:12px;color:var(--t2)}
+/* proximity: taller, clearer slider rows that share the card height */
+#tools.fit .sl2{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l v" "t t";align-content:center;row-gap:4px;height:auto;flex:1 1 0;min-height:52px}
+#tools.fit .sl2 .sl-l{grid-area:l;font-size:14px;color:var(--t1);font-weight:500}
+#tools.fit .sl2 .sl-v,#tools.fit .sl2 .sl-n{grid-area:v;font-size:14px;font-weight:600}
+#tools.fit .sl2 input[type=range]{grid-area:t;height:30px}
+#tools.fit .sl2 input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px}
+#tools.fit .sl2 input[type=range]::-webkit-slider-thumb{width:20px;height:20px;margin-top:-6px}
+#tools.fit [data-id=proximity] .mbtns{margin-top:auto;padding-top:6px}
+
+/* proximity: six sliders in a two-column grid */
+#tools.fit [data-id=proximity] .sgrid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-rows:minmax(48px,1fr);column-gap:14px;row-gap:2px}
+#tools.fit [data-id=proximity] .sl2{flex:none;min-height:0;min-width:0}
+#tools.fit [data-id=proximity] .sl2 .sl-l{font-size:13px}
+#tools.fit [data-id=proximity] .sl2 .sl-v{font-size:13px}
+
+/* bigger click targets (>= 28px buttons/chips, >= 14px slider thumbs) */
+#tools.fit .cchip{height:34px}
+#tools.fit .cchip svg{width:18px;height:18px}
+#tools.fit .ib{width:28px;height:28px}
+#tools.fit .tgrid .tbtn{height:30px;min-height:30px}
+#tools.fit .tog .seg{height:28px}
+#tools.fit .ttarget .seg{height:28px}
+#tools.fit .abtn{height:34px;min-height:34px}
+#tools.fit .al6 .tbtn,#tools.fit .al2 .tbtn{height:36px;min-height:36px}
+#tools.fit .tgrid .tgo{height:34px;min-height:34px}
+#tools.fit .sl input[type=range]::-webkit-slider-thumb{width:16px;height:16px;margin-top:-6px}
+#tools.fit .sl input[type=range]::-webkit-slider-runnable-track{height:5px}
+#tools.fit [data-id=carousel] .sl2{flex:none;min-height:52px}
+#tools.fit [data-id=carousel] .carbtns{margin-top:4px}
+/* small panel: tab scrolls instead of clipping controls */
+#tools.fit.scrolly #toolsBody{overflow-x:hidden;overflow-y:auto}
+#tools.fit.scrolly .tstrow{position:sticky;top:0;z-index:20;background:var(--bg)}
+#tools.fit.scrolly #toolsBody::-webkit-scrollbar{width:8px}
+#tools.fit.scrolly #toolsBody::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:4px}
+#tools.fit.scrolly .tgrid{flex:none}
+
+/* primary actions sit in the card header so they are always visible */
+#tools.fit .tact{gap:6px}
+#tools.fit .tgrid .tact .tgo{display:inline-flex;align-items:center;justify-content:center;width:auto;height:28px;min-height:28px;margin:0;padding:0 14px;font-size:12.5px;border-radius:8px;white-space:nowrap}
+#tools.fit .tgrid .tact .gr-go.primary{height:28px;min-height:28px}
+#tools.fit .carbtns,#tools.fit .mbtns{margin-top:auto;padding-top:4px}
+#tools.fit .carbtns .tbtn,#tools.fit .mbtns .tbtn{flex:1 1 auto;width:100%;height:30px}
+#tools.fit .tgrid .thead .tt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#tools.fit [data-id=proximity] .sgrid{overflow:hidden}
+#tools.fit .carbtns,#tools.fit .mbtns{flex:none}
+
+/* graph: plot edge to edge */
+#tools.fit [data-id=graph] .tbody{padding:2px 6px 10px}
+#tools.fit [data-id=graph] .gr-wrap{align-items:stretch;justify-content:stretch}
+#tools.fit [data-id=graph] .gr-svg{border-radius:8px}
+#tools.fit .gr-unit{stroke:var(--line-2);stroke-width:1;opacity:.7}
+
+/* number fields with up/down steppers (Proximity, Carousel) */
+#tools.fit .nf{display:flex;flex-direction:column;gap:3px;min-width:0}
+#tools.fit .nf-l{font-size:12.5px;color:var(--t2);cursor:ew-resize;user-select:none;-webkit-user-select:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools.fit .nf-box{display:flex;align-items:stretch;height:34px;background:var(--s2);border-radius:8px;overflow:hidden}
+#tools.fit .nf-box:focus-within{background:var(--s3)}
+#tools.fit .nf-i{flex:1 1 auto;min-width:0;width:100%;background:transparent;border:0;color:var(--t1);font-size:14px;font-weight:600;padding:0 2px 0 10px;font-variant-numeric:tabular-nums;text-align:left;outline:none}
+#tools.fit .nf-u{align-self:center;color:var(--t3);font-size:12px;padding:0 6px 0 2px;flex:none}
+#tools.fit .nf-a{display:flex;flex-direction:column;flex:none;width:26px;border-left:1px solid var(--line-2)}
+#tools.fit .nf-a button{flex:1 1 0;display:flex;align-items:center;justify-content:center;color:var(--t2);background:transparent;transition:background-color 100ms,color 100ms;min-height:0}
+#tools.fit .nf-a button:hover{background:var(--s3);color:var(--t1)}
+#tools.fit .nf-a button:active{background:var(--accent-lo);color:var(--accent)}
+#tools.fit .nfgrid,#tools.fit [data-id=proximity] .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 10px;flex:none;align-content:start;grid-auto-rows:auto}
+/* bounce: toggle lives in the header, big button at the bottom */
+#tools.fit [data-id=bounce] .tact .bseg{margin:0;background:var(--s2)}
+#tools.fit [data-id=bounce] .tact .bseg .seg{height:26px;padding:0 9px;font-size:12px}
+#tools.fit [data-id=bounce] .tbody>div>.tgo{margin-top:auto}
+
+/* ===== AE-style scrub fields (replace the stepper boxes) + tighter padding ===== */
+#tools.fit .nf{display:flex;align-items:center;gap:5px;height:32px;padding:0 10px;border-radius:8px;min-width:0;cursor:ew-resize;user-select:none;-webkit-user-select:none;position:relative;outline:none;
+  background:linear-gradient(to right,var(--accent-lo) var(--p,0%),var(--s2) var(--p,0%));transition:filter 120ms,box-shadow 120ms}
+#tools.fit .nf:hover{filter:brightness(1.18)}
+#tools.fit .nf:focus-visible,#tools.fit .nf.editing{box-shadow:inset 0 0 0 1px var(--accent)}
+#tools.fit .nf-l{flex:1 1 auto;min-width:0;font-size:12.5px;color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:inherit}
+#tools.fit .nf-v{flex:none;font-size:13px;font-weight:600;color:var(--accent);font-variant-numeric:tabular-nums;text-align:right;cursor:inherit}
+#tools.fit .nf-u{flex:none;font-size:11.5px;color:var(--t3);min-width:0}
+#tools.fit .nf-i{flex:none;width:64px;height:24px;margin:0;padding:0 6px;background:var(--s3);border:0;border-radius:6px;color:var(--accent);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right;outline:none;cursor:text}
+#tools.fit .nfgrid,#tools.fit [data-id=proximity] .sgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;flex:none;align-content:start;grid-auto-rows:32px;overflow:visible}
+#tools.fit [data-id=proximity] .sgrid{flex:1 1 auto;min-height:0;grid-auto-rows:minmax(32px,44px);align-content:start}
+/* tighter, still presentable */
+#tools.fit{padding:0 8px 8px}
+#tools.fit .tcards.tgrid,#tools.fit .tcol1,#tools.fit .tcol2,#tools.fit .tcol3{gap:8px}
+#tools.fit .tpair{gap:8px}
+#tools.fit .tstrow{margin:2px 0 8px;gap:6px}
+#tools.fit .tstrow .tstatus,#tools.fit .tres{height:30px;line-height:30px}
+#tools.fit .tgrid .thead{height:30px;min-height:30px;padding:5px 10px 0}
+#tools.fit .tgrid .tbody{padding:4px 10px 10px}
+#tools.fit .tgrid .tbody>div{gap:5px}
+#tools.fit .tpair .tbody{padding:4px 8px 8px}
+#tools.fit [data-id=graph] .tbody{padding:2px 6px 8px}
+#tools.fit .nf{flex-direction:row;flex-wrap:nowrap}
+#tools.fit .nf-u{display:none}
+#tools.fit [data-id=proximity] .sgrid{grid-auto-rows:minmax(32px,52px)}
+
+/* primary buttons back at the bottom of the card, full width like Bounce; Remove sits beside them */
+#tools.fit .carbtns .tgo,#tools.fit .mbtns .tgo{flex:1 1 auto;width:auto;height:34px;min-height:34px}
+#tools.fit .carbtns .tbtn,#tools.fit .mbtns .tbtn{flex:none;width:auto;height:34px;min-height:34px;padding:0 14px}
+#tools.fit [data-id=graph] .gr-go{display:block;width:100%;height:34px;min-height:34px;margin:0;flex:none}

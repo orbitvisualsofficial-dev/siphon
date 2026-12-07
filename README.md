@@ -1,0 +1,67 @@
+﻿# Siphon
+
+A Windows CEP panel for **Adobe After Effects** and **Adobe Premiere Pro** that puts a download manager, motion tools, text animation, captions and a layer/effect launcher in one dockable panel.
+
+> Screenshots: add images to [`screenshots/`](screenshots/) and link them here.
+
+## Features
+
+### Download tab
+Search YouTube, Pinterest or images, or paste a link. Preview the video, set In/Out points on a zoomable timeline (full keyboard control: J/K/L, frame step, 0-9 jump, I/O), choose MP4 or WAV and quality up to 2160p, and download with yt-dlp. Finished files are auto-imported into the project and optionally added to the timeline/comp. Includes a download queue, cookies support for age-gated content and H.264 re-encode option.
+
+### Tools tab (always-open, resizable cards)
+- **Graph editor** - bezier easing editor with live preview, curve text input, and saved/favourite curves; works in AE and Premiere.
+- **Align / Anchor** - align to the comp or to the selection, anchor point placement.
+- **Bounce** - bounce / damped motion with Damping control (wall mode for bouncing off edges).
+- **Carousel** - lay selected layers out in Column, Row, Circle, **Ring 3D** or **Sphere 3D**, with Radius, Scale and Offset controls; layers stay upright.
+- **Proximity** - proximity-based scale/effects between layers.
+- **Motion** - quick motion presets.
+- **Layer wheel** - a radial menu (hold a shortcut) to create Null, Adjustment, Solid, Shape, Text, Camera layers.
+- **FX console** - type-to-search launcher that ranks and applies effects (hold/press shortcut, type, Enter).
+
+### Text tab
+17 text animation presets: Soft Rise, Bloom, Focus Pull, Line Lift, Pop In, Word Spring, Spring Rise, Cascade, Drizzle, Settle, Tighten, Glint, Twirl In, Slant Slide, Flare, Type On, Mist. Each animates by word, line or character with adjustable duration, stagger, ease, blur, scale and drift.
+
+### Captions tab
+Transcribe audio/video (local Whisper engine, see below), edit words and lines, choose from caption style presets (Clean, Bold Pop, Boxed, Minimal and more) with saved custom styles, place captions on the timeline/comp, or export **SRT**.
+
+### Grid tab
+Build grid transitions from layers/clips.
+
+### Image search
+Image search inside the panel (Bing / DuckDuckGo by default; optional **Serper** or **SerpApi** keys for Google Images) including search-by-image / similar images.
+
+### Settings and Shortcuts
+Settings: output folder, yt-dlp / ffmpeg paths, cookies, import behaviour, appearance themes (accent, colours) and the **Shortcuts** page where every action can be bound to a key combo or a mouse side button.
+
+## Requirements
+- Windows 10/11, After Effects and/or Premiere Pro (CEP 6+; tested on recent CC versions)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org/) on PATH (or set in Settings)
+- Optional: a local Whisper transcription server on `127.0.0.1:8765` for the Captions tab (the panel looks for it in `%USERPROFILE%\LocalTranscriber`, configurable in the Captions Advanced view)
+
+## Install
+
+1. **Enable unsigned CEP panels (PlayerDebugMode).** Run in PowerShell:
+   ```powershell
+   foreach ($v in 9..12) { reg add "HKCU\Software\Adobe\CSXS.$v" /v PlayerDebugMode /t REG_SZ /d 1 /f }
+   ```
+2. **Copy the panel** to the extensions folder as `com.siphon.panel`:
+   ```
+   %APPDATA%\Adobe\CEP\extensions\com.siphon.panel
+   ```
+   (copy `index.html`, `CSXS`, `css`, `js`, `jsx`, `helper`, `google`)
+3. Restart After Effects / Premiere Pro and open **Window > Extensions > Siphon**.
+
+Shortcut: run `scripts/install.ps1` to do steps 1 and 2 for you.
+
+## Shortcut helper (hotkeys and mouse side buttons)
+`helper/` contains a small PowerShell/C# helper (`siphon-keys.ps1`, `overlay.cs`) started by the panel to power the layer wheel, FX console and global hotkeys. It uses the standard `RegisterHotKey` API (no keyboard hook), only registers keys while After Effects or Premiere is in front, supports mouse side buttons (`XButton1` / `XButton2`) by polling their state, makes no network calls and writes no files. Disable it in **Settings > General > Siphon shortcut helper**. Details and protocol: [helper/README.txt](helper/README.txt).
+
+## Data and privacy
+Settings, caption styles and optional image-search API keys are stored in `%APPDATA%\Siphon\`, never in this repo. Keys are sent only to their own API host.
+
+## Disclaimer
+Only download content you own or have permission to use, and respect each platform's terms.
+
+## License
+MIT - see [LICENSE](LICENSE).
