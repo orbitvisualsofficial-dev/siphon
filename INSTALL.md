@@ -4,7 +4,8 @@ Siphon is an unsigned Adobe CEP panel. Installing it means two things: copy the 
 
 ## Requirements
 - After Effects and/or Premiere Pro (CEP 9+, recent CC versions)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org/) (on `PATH`, or set the paths in Siphon Settings)
+- [ffmpeg](https://ffmpeg.org/) on `PATH` (the installers can install it for you)
+- yt-dlp: the panel downloads and updates its own copy, so nothing to install. The installers can also put one on `PATH`.
 - Node.js is recommended: yt-dlp uses it to solve YouTube challenges
 - Optional, for the Captions tab: the bundled Vaani transcriber (Windows, see [vaani/README.md](vaani/README.md))
 
@@ -60,9 +61,9 @@ Mac notes: the global shortcut helper and the Vaani transcriber are Windows only
 ## After installing
 1. Fully quit (Cmd+Q on Mac) and restart After Effects / Premiere Pro.
 2. Open **Window > Extensions > Siphon**.
-3. Check the tool health in Settings; set yt-dlp / ffmpeg paths if they are not found.
+3. If downloads fail, make sure `ffmpeg -version` works in a new terminal window (restart the Adobe app after installing it so it sees the updated PATH).
 
 ## Troubleshooting
 - **Siphon is missing from Window > Extensions:** `PlayerDebugMode` is not set for your CEP version, or the folder name is not exactly `com.siphon.panel`. The panel must sit directly in the extensions folder with `CSXS/manifest.xml` inside it.
-- **Blank panel:** attach Chrome DevTools. The panel ships a `.debug` file with ports 8088 (After Effects) and 8089 (Premiere): open `http://localhost:8088` or `http://localhost:8089` in Chrome. Logs are in `%APPDATA%\Siphon\siphon.log` (Windows) or `~/Library/Application Support/Siphon/siphon.log` (Mac).
-- **ffmpeg / yt-dlp not found:** install them (see above) or set full paths in Settings.
+- **Blank panel:** attach Chrome DevTools. Copy the repo's `.debug` file into the installed `com.siphon.panel` folder (it sets ports 8088 for After Effects and 8089 for Premiere), restart the app, then open `http://localhost:8088` or `http://localhost:8089` in Chrome. Logs are in `%APPDATA%\Siphon\siphon.log` (Windows) or `~/Library/Application Support/Siphon/siphon.log` (Mac).
+- **ffmpeg not found:** install it (`winget install Gyan.FFmpeg` on Windows, `brew install ffmpeg` on Mac), then restart the Adobe app.

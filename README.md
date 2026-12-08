@@ -38,21 +38,21 @@ Build grid transitions from layers/clips.
 Image search inside the panel (Bing / DuckDuckGo by default; optional **Serper** or **SerpApi** keys for Google Images) including search-by-image / similar images.
 
 ### Settings and Shortcuts
-Settings: output folder, yt-dlp / ffmpeg paths, cookies, import behaviour, appearance themes (accent, colours) and the **Shortcuts** page where every action can be bound to a key combo or a mouse side button.
+Settings: download folder, quality, H.264 re-encode, auto-import, appearance themes (accent, colours) and the **Shortcuts** page where every action can be bound to a key combo or a mouse side button.
 
 ## Requirements
 - Windows 10/11 or macOS 11+, After Effects and/or Premiere Pro (CEP 6+; tested on recent CC versions)
-- [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org/) on PATH (or set in Settings)
+- [ffmpeg](https://ffmpeg.org/) on PATH. yt-dlp is downloaded and kept up to date by the panel itself (a copy is stored in the Siphon data folder); a yt-dlp already on PATH is used as a fallback.
 - Optional, for the Captions tab: the bundled **Vaani** local transcriber in [`vaani/`](vaani/) (Whisper large-v3-turbo, Python 3.12, NVIDIA GPU recommended). Setup: [vaani/README.md](vaani/README.md). Siphon starts it automatically on `127.0.0.1:8765`; the folder is configurable in the Captions Advanced view (default `%USERPROFILE%\LocalTranscriber`, so copy or point it to the `vaani` folder).
 
 ## Install
-Short version: clone the repo, then run `install-win.ps1` in PowerShell (Windows) or `./install-mac.sh --deps` (macOS), restart the Adobe app and open **Window > Extensions > Siphon**. Full steps, manual install and troubleshooting: **[INSTALL.md](INSTALL.md)**.
+Short version. **Windows (PowerShell):** `irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 | iex`. **macOS (Terminal):** clone the repo and run `./install-mac.sh --deps`. Then fully restart the Adobe app and open **Window > Extensions > Siphon**. Full steps, manual install and troubleshooting: **[INSTALL.md](INSTALL.md)**.
 
 ## Shortcut helper (hotkeys and mouse side buttons)
 `helper/` contains a small PowerShell/C# helper (`siphon-keys.ps1`, `overlay.cs`) started by the panel to power the layer wheel, FX console and global hotkeys. It uses the standard `RegisterHotKey` API (no keyboard hook; Windows only), only registers keys while After Effects or Premiere is in front, supports mouse side buttons (`XButton1` / `XButton2`) by polling their state, makes no network calls and writes no files. Disable it in **Settings > General > Siphon shortcut helper**. Details and protocol: [helper/README.txt](helper/README.txt).
 
 ## Data and privacy
-Settings, caption styles and optional image-search API keys are stored in `%APPDATA%\Siphon\`, never in this repo. Keys are sent only to their own API host.
+Settings, caption styles and optional image-search API keys are stored in `%APPDATA%\Siphon\` (Windows) or `~/Library/Application Support/Siphon/` (macOS), never in this repo. Keys are sent only to their own API host.
 
 ## Disclaimer
 Only download content you own or have permission to use, and respect each platform's terms.
