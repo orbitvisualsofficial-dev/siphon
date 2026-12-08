@@ -1,8 +1,8 @@
 ﻿# Siphon installer for Windows (PowerShell 5.1+). No git needed.
 #   irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 | iex
-# Or, from a cloned repo:  powershell -ExecutionPolicy Bypass -File install-win.ps1 [-Deps]
+# Or, from a cloned repo:  powershell -ExecutionPolicy Bypass -File install-win.ps1 [-NoDeps]
 # Copies the panel to %APPDATA%\Adobe\CEP\extensions\com.siphon.panel and sets PlayerDebugMode (unsigned panels).
-param([switch]$Deps)
+param([switch]$NoDeps)
 & {
 $ErrorActionPreference = 'Stop'
 $dst = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.siphon.panel'
@@ -25,7 +25,7 @@ foreach ($v in 9..12) { $k = "HKCU:\Software\Adobe\CSXS.$v"; New-Item -Path $k -
 Write-Host "Siphon installed to $dst"
 $missing = @(); foreach ($t in 'yt-dlp','ffmpeg') { if (-not (Get-Command $t -ErrorAction SilentlyContinue)) { $missing += $t } }
 if ($missing.Count) {
-  if (-not $Deps) { Write-Host "Missing: $($missing -join ', '). Re-run with -Deps, or: winget install yt-dlp.yt-dlp Gyan.FFmpeg" }
+  if ($NoDeps) { Write-Host "Missing: $($missing -join ', '). Install them with: winget install yt-dlp.yt-dlp Gyan.FFmpeg" }
   elseif (Get-Command winget -ErrorAction SilentlyContinue) {
     if ($missing -contains 'yt-dlp') { winget install -e --id yt-dlp.yt-dlp --accept-source-agreements --accept-package-agreements }
     if ($missing -contains 'ffmpeg') { winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements }

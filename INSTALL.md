@@ -9,39 +9,52 @@ Siphon is an unsigned Adobe CEP panel. Installing it means two things: copy the 
 - Node.js is recommended: yt-dlp uses it to solve YouTube challenges
 - Optional, for the Captions tab: the bundled Vaani transcriber (Windows, see [vaani/README.md](vaani/README.md))
 
-## Windows 10/11 (use PowerShell)
+## Windows 10/11
 
-> Run these in **Windows PowerShell**. The `chmod` / `./install-mac.sh` commands further down are for Mac only and will fail on Windows.
+Follow these four steps. Everything happens in **PowerShell** (not Command Prompt).
 
-One line, no git needed (downloads Siphon, installs the panel, enables unsigned panels):
+1. **Close** After Effects and Premiere Pro.
+2. Press the **Windows key**, type `PowerShell`, and press Enter. A blue window opens.
+3. **Copy this one line, paste it into the PowerShell window, and press Enter:**
+
+   ```powershell
+   irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 | iex
+   ```
+
+   It downloads Siphon, installs it, turns on unsigned panels, and installs ffmpeg and yt-dlp if you don't have them. Wait until it says `Now fully restart After Effects / Premiere Pro`.
+4. **Open** After Effects or Premiere Pro, then go to **Window > Extensions > Siphon**.
+
+That's it. The `chmod` and `install-mac.sh` commands further down are for Mac only; ignore them on Windows.
+
+<details>
+<summary><b>Advanced (Windows): no tool install, install from a clone, or install by hand</b></summary>
+
+**Skip installing ffmpeg / yt-dlp:** download the script, then run it with `-NoDeps`:
 
 ```powershell
-irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 | iex
+irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 -OutFile install-win.ps1
+powershell -ExecutionPolicy Bypass -File .\install-win.ps1 -NoDeps
 ```
 
-To also install yt-dlp and ffmpeg with winget, run the same script with `-Deps`:
-
-```powershell
-& ([scriptblock]::Create((irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1))) -Deps
-```
-
-Or from a clone. **Do not clone inside `C:\Windows\System32`** (that is where an Administrator PowerShell starts): go to your home folder first.
+**Install from a clone.** Do not clone inside `C:\Windows\System32` (where an Administrator PowerShell starts); go to your home folder first:
 
 ```powershell
 cd $HOME
 git clone https://github.com/orbitvisualsofficial-dev/siphon.git
 cd siphon
-powershell -ExecutionPolicy Bypass -File install-win.ps1 -Deps
+powershell -ExecutionPolicy Bypass -File .\install-win.ps1
 ```
 
-The script copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel` and sets `PlayerDebugMode=1` for `CSXS.9` to `CSXS.12`. (`scripts\install.ps1` still works too.)
+The script copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel` and sets `PlayerDebugMode=1` for `CSXS.9` to `CSXS.12`.
 
-Manual install:
+**Manual install:**
 1. For each of 9, 10, 11, 12 run: `reg add "HKCU\Software\Adobe\CSXS.<n>" /v PlayerDebugMode /t REG_SZ /d 1 /f`
 2. Copy `index.html`, `CSXS`, `css`, `google`, `helper`, `js`, `jsx` into `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel`.
 3. Install the tools: `winget install yt-dlp.yt-dlp Gyan.FFmpeg OpenJS.NodeJS`
 
 The `helper/` folder holds the Windows shortcut helper (global hotkeys, mouse side buttons). It is started by the panel and can be switched off in Settings.
+
+</details>
 
 ## macOS 11+ (use Terminal, Mac only)
 
