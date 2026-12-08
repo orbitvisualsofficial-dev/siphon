@@ -2,11 +2,12 @@
 (function () {
   const cp = require('child_process'), fs = require('fs'), path = require('path'), os = require('os'), https = require('https'), http = require('http');
 
-  const DATA = path.join(process.env.APPDATA || os.homedir(), 'Siphon');
+  const P = (typeof window !== 'undefined' && window.SiphonPlatform) || null;   /* js/platform.js */
+  const DATA = P ? P.dataDir() : path.join(process.env.APPDATA || os.homedir(), 'Siphon');
   const SETTINGS_FILE = path.join(DATA, 'settings.json');
   const LOG_FILE = path.join(DATA, 'siphon.log');
   const defaults = {
-    ytdlp: 'yt-dlp', ffmpeg: '', outDir: path.join(os.homedir(), 'Videos', 'Siphon'),
+    ytdlp: P ? P.bin('yt-dlp') : 'yt-dlp', ffmpeg: '', outDir: path.join(os.homedir(), 'Videos', 'Siphon'),
     quality: '1080', recode: false, cookiesBrowser: '', cookiesFile: '',
     autoImport: true, addToTimeline: true,
     projectDirs: { 'sam altman metromediahouse': 'C:\\Users\\Yug\\Videos\\sam altman metro media house recreate' }
@@ -49,7 +50,7 @@
     else if (S.cookiesBrowser) a.push('--cookies-from-browser', S.cookiesBrowser);
     return a;
   }
-  const env = () => Object.assign({}, process.env, { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' });
+  const env = () => P ? P.env({ PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }) : Object.assign({}, process.env, { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' });
 
   // yt-dlp binary: the copy kept up to date by js/ytdlp-update.js (DATA/bin) wins; otherwise whatever "yt-dlp" is on PATH.
   const YT_BIN = path.join(DATA, 'bin', process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
@@ -409,16 +410,16 @@
       const rec = '- FAIL ' + stamp() + ' | ' + job.platform + ' | "' + (job.title || job.url) + '" | ' + msg;
       log('ERR', rec); ytFail(msg, () => download(job, cb)); cb.error && cb.error(msg);
     });
-    return { cancel() { cancelled = true; try { cp.exec('taskkill /pid ' + p.pid + ' /T /F'); } catch (e) {} } };
+    return { cancel() { cancelled = true; try { if (P && !P.isWin) P.killTree(p.pid); else cp.exec('taskkill /pid ' + p.pid + ' /T /F'); } catch (e) {} } };
   }
 
   function version(bin, flag) {
-    return new Promise(res => { cp.execFile(bin, [flag || '--version'], { windowsHide: true }, (e, so) => res(e ? null : String(so).split('\n')[0].trim())); });
+    return new Promise(res => { cp.execFile(P ? P.bin(bin) : bin, [flag || '--version'], { windowsHide: true, env: env() }, (e, so) => res(e ? null : String(so).split('\n')[0].trim())); });
   }
   async function doctor() {
     return { ytdlp: await version(BIN()), ffmpeg: await version(S.ffmpeg || 'ffmpeg', '-version'), node: await version('node') };
   }
-  function reveal(file) { try { cp.exec('explorer.exe /select,"' + file + '"'); } catch (e) {} }
+  function reveal(file) { try { if (P && !P.isWin) P.reveal(file); else cp.exec('explorer.exe /select,"' + file + '"'); } catch (e) {} }
 
   // Chunked preview fallback (js/chunkengine.js): ~30 s pieces of 240p around the playhead instead of caching the whole video.
   let CE = null;

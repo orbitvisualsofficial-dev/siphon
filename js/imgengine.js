@@ -25,7 +25,7 @@
   }
 
   // ---------- keys ----------
-  function keyFile() { var b = (process && process.env && process.env.APPDATA) || os.homedir(); return path.join(b, 'Siphon', 'image-keys.json'); }
+  function keyFile() { if (typeof window !== 'undefined' && window.SiphonPlatform) return path.join(window.SiphonPlatform.dataDir(), 'image-keys.json'); var b = (process && process.env && process.env.APPDATA) || os.homedir(); return path.join(b, 'Siphon', 'image-keys.json'); }
   function getKeys() { if (!fs) return {}; try { var o = JSON.parse(fs.readFileSync(keyFile(), 'utf8')); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function setKeys(o) {
     if (!fs) return false;

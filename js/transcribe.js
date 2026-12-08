@@ -45,7 +45,7 @@
     var child = null, ours = false, starting = null, lastErr = '', state = 'unknown', listener = null;
 
     function setState(s) { state = s; if (listener) { try { listener(s); } catch (e) {} } }
-    function pyPath(dir) { return path.join(dir, '.venv', 'Scripts', 'pythonw.exe'); }
+    function pyPath(dir) { if (P && !P.isWin) return path.join(dir, '.venv', 'bin', 'python'); return path.join(dir, '.venv', 'Scripts', 'pythonw.exe'); }
 
     /* returns '' when the install looks usable, otherwise a message for the tab */
     function check(dir) {
@@ -73,16 +73,17 @@
       try {
         if (!c) return;
         if (process.platform === 'win32' && c.pid) cp.spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
-        else c.kill();
+        else { if (P && c.pid) P.killTree(c.pid); c.kill(); }
       } catch (e) { try { c.kill(); } catch (x) {} }
     }
 
     /* Crash-proof cleanup. The engine we start is recorded in %APPDATA%\Siphon\vaani-engine.json together with the panel process that owns it,
        and a tiny hidden PowerShell watcher kills exactly that engine tree when the owner process disappears (panel closed, host quit or crashed).
        Only a process we started, still named pythonw, is ever touched. */
-    var PIDFILE = path.join(process.env.APPDATA || '', 'Siphon', 'vaani-engine.json');
+    var PIDFILE = P ? path.join(P.dataDir(), 'vaani-engine.json') : path.join(process.env.APPDATA || '', 'Siphon', 'vaani-engine.json');
     function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
     function isPythonw(pid) {
+      if (P && !P.isWin) return P.procNameHas(pid, 'python');
       try {
         var r = cp.spawnSync('tasklist', ['/FI', 'PID eq ' + pid, '/FO', 'CSV', '/NH'], { windowsHide: true, encoding: 'utf8', timeout: 4000 });
         return /pythonw/i.test(String(r.stdout || ''));
@@ -112,7 +113,7 @@
         if (!j || !j.pid) { fs.unlinkSync(PIDFILE); return; }
         if (j.owner && alive(j.owner) && j.owner !== process.pid) return;   /* another open panel still owns it */
         if (j.owner === process.pid) return;
-        if (alive(j.pid) && isPythonw(j.pid)) cp.spawnSync('taskkill', ['/PID', String(j.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 6000 });
+        if (alive(j.pid) && isPythonw(j.pid)) { if (P && !P.isWin) P.killTree(j.pid); else cp.spawnSync('taskkill', ['/PID', String(j.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 6000 }); }
         fs.unlinkSync(PIDFILE);
       } catch (e) {}
     }
@@ -429,7 +430,7 @@
     if (d.app) els.foot.textContent = d.app.name + ' ' + d.app.version + ' \u00b7 runs entirely on this PC, nothing is uploaded anywhere';
     var w = [];
     if (!d.model_exists) w.push('The Whisper model files were not found in ' + (d.engine && d.engine.model_dir ? d.engine.model_dir : 'the Vaani models folder') + '.');
-    if (!d.ffmpeg) w.push('ffmpeg was not found. Install it with: winget install Gyan.FFmpeg');
+    if (!d.ffmpeg) w.push('ffmpeg was not found. Install it with: ' + (P ? P.installHint('ffmpeg') : 'winget install Gyan.FFmpeg'));
     if (d.gpu_free_mb !== null && d.gpu_free_mb !== undefined && d.gpu_free_mb < 2500) w.push('Little GPU memory is free (' + d.gpu_free_mb + ' MB). Close games or heavy apps, otherwise transcription may fall back to the slower CPU.');
     folderMsg = w.join(' ');
     var s = SV.state();
@@ -477,7 +478,7 @@
   /* ---- host (Premiere/AE) helpers ---- */
   function extDir() {
     try {
-      var p = window.__adobe_cep__.getSystemPath('extension');
+      if (window.SiphonPlatform) return window.SiphonPlatform.extDir(); var p = window.__adobe_cep__.getSystemPath('extension');
       return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/');
     } catch (e) { return ''; }
   }

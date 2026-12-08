@@ -322,7 +322,7 @@
   }
   function fromUrl(u) {
     if (/^data:/i.test(u)) return fromDataUrl(u);
-    if (/^file:/i.test(u)) { try { return searchByFile(decodeURIComponent(u.replace(/^file:\/\/\/?/i, '')).replace(/\//g, path.sep)); } catch (e) { return toast('Bad file link'); } }
+    if (/^file:/i.test(u)) { try { return searchByFile((window.SiphonPlatform ? window.SiphonPlatform.fileToPath(u).replace(/^\/([A-Za-z]:)/, '$1') : decodeURIComponent(u.replace(/^file:\/\/\/?/i, ''))).replace(/\//g, path.sep)); } catch (e) { return toast('Bad file link'); } }
     if (!/^https?:/i.test(u)) return toast('Unsupported link');
     if (!fs) return toast('No file access');
     toast('Fetching image...');

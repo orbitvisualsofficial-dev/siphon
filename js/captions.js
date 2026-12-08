@@ -152,7 +152,7 @@
 
   /* ---- host calls (same pattern as tools.js / transcribe.js: the jsx file is loaded inside the same evalScript call) ---- */
   function extDir() {
-    try { var p = window.__adobe_cep__.getSystemPath('extension'); return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); } catch (e) { return ''; }
+    try { if (window.SiphonPlatform) return window.SiphonPlatform.extDir(); var p = window.__adobe_cep__.getSystemPath('extension'); return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); } catch (e) { return ''; }
   }
   function evJsx(file, script, cb) {
     var d = extDir();
@@ -209,7 +209,7 @@
     { name: 'Clean', fams: ['Arial'], bold: true, style: { fill: '#ffffff', stroke: { on: true, color: '#000000', width: 6 }, position: 'bottom', offsetY: 120 } },
     { name: 'Bold Pop', fams: ['Arial Black', 'Impact', 'Arial'], bold: true, style: { caps: true, size: 96, fill: '#ffffff', stroke: { on: true, color: '#000000', width: 8 }, highlight: { on: true, color: '#FFD60A' }, position: 'middle', offsetY: 0 } },
     { name: 'Boxed', fams: ['Arial'], bold: true, style: { fill: '#ffffff', stroke: { on: false }, box: { on: true, color: '#000000', opacity: 70, padding: 20, radius: 12 }, position: 'bottom', offsetY: 120 } },
-    { name: 'Minimal', fams: ['Segoe UI', 'Arial'], bold: false, style: { size: 60, fill: '#ffffff', stroke: { on: false }, shadow: { on: true, color: '#000000', opacity: 60, blur: 10, distance: 3 }, position: 'bottom', offsetY: 100 } }
+    { name: 'Minimal', fams: ['Segoe UI', 'Helvetica Neue', 'Arial'], bold: false, style: { size: 60, fill: '#ffffff', stroke: { on: false }, shadow: { on: true, color: '#000000', opacity: 60, blur: 10, distance: 3 }, position: 'bottom', offsetY: 100 } }
   ];
   function isBuiltin(name) { for (var i = 0; i < BUILTIN.length; i++) if (BUILTIN[i].name === name) return true; return false; }
 
@@ -265,7 +265,7 @@
   }
 
   /* ================= persistence (%APPDATA%\Siphon\caption-styles.json) ================= */
-  function storeFile() { return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Siphon', 'caption-styles.json'); }
+  function storeFile() { if (window.SiphonPlatform) return path.join(window.SiphonPlatform.dataDir(), 'caption-styles.json'); return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Siphon', 'caption-styles.json'); }
   var S = { style: normStyle(null), words: 3, lines: 1, preset: 'Clean', custom: false, user: [] };   /* user: [{name, style}] */
   var snap = '';                    /* JSON of the style when the current preset was applied: differs => "Custom" */
   (function load() {
@@ -854,7 +854,7 @@
       job = T.submitFile(src.path, { language: 'auto' }, onProg, onSegs, onDone);
     }
     try {
-      proc = require('child_process').spawn('ffmpeg', ['-y', '-ss', String(a), '-t', String(dur), '-i', src.path, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tmp], { windowsHide: true });
+      proc = require('child_process').spawn(window.SiphonPlatform ? window.SiphonPlatform.bin('ffmpeg') : 'ffmpeg', ['-y', '-ss', String(a), '-t', String(dur), '-i', src.path, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tmp], { windowsHide: true });
     } catch (e) { whole('ffmpeg could not start.'); return; }
     handle.ff = proc; job = handle;
     proc.stderr.on('data', function (d) { errTxt = (errTxt + d).slice(-400); });

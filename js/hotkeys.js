@@ -161,6 +161,7 @@
     if (capPending) write({ type: 'capture' });
   }
   function ensure() {
+    if (process.platform !== 'win32') return;   /* RegisterHotKey helper is Windows only */
     if (child || stopping || !cp || !enabled() || (!hasBinds() && !capPending)) return;
     var ps1 = helperPath();
     if (!ps1) { lastErr = 'Panel folder not found'; notifyStatus(); return; }
@@ -372,7 +373,8 @@
     cb.onchange = function () { setEnabled(cb.checked); };
     function paint() {
       var s = status(), t;
-      if (!s.enabled) t = 'Off. Tool shortcuts only work while this panel has focus.';
+      if (process.platform !== 'win32') t = 'Windows only. Global shortcuts and mouse side buttons are not available on Mac; tool shortcuts work while this panel has focus.';
+      else if (!s.enabled) t = 'Off. Tool shortcuts only work while this panel has focus.';
       else if (s.error) t = 'Problem: ' + s.error;
       else if (!hasBinds()) t = 'On. Set a shortcut in Settings > Shortcuts.';
       else if (s.ready) { var bad = [], k; for (k in s.binds) if (s.binds[k] === 'fail') bad.push(k); t = bad.length ? 'Running. Shortcut in use elsewhere: ' + bad.join(', ') : 'Running. Shortcuts work anywhere in After Effects and Premiere.'; }

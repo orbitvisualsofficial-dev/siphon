@@ -112,6 +112,7 @@ function siphonCapInfo() {
 function siphonCapFonts() {
   try {
     if (!siphonCapIsAE()) { return "OK|[]"; }
+    if (typeof app.fonts === "undefined" || !app.fonts) { return "OK|[]"; }
     var all = app.fonts.allFonts;
     var seen = {};
     var out = [];
