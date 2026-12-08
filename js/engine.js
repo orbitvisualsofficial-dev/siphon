@@ -1,16 +1,17 @@
-﻿/* Siphon engine - Node side (yt-dlp + ffmpeg wrapper). Works inside CEP and in plain node for testing. */
+/* Siphon engine - Node side (yt-dlp + ffmpeg wrapper). Works inside CEP and in plain node for testing. */
 (function () {
   const cp = require('child_process'), fs = require('fs'), path = require('path'), os = require('os'), https = require('https'), http = require('http');
 
-  const DATA = path.join(process.env.APPDATA || os.homedir(), 'Siphon');
+  const P = (typeof window !== 'undefined' && window.SiphonPlatform) || null;   /* js/platform.js */
+  const DATA = P ? P.dataDir() : path.join(process.env.APPDATA || os.homedir(), 'Siphon');
   const SETTINGS_FILE = path.join(DATA, 'settings.json');
   const LOG_FILE = path.join(DATA, 'siphon.log');
   const defaults = {
-    ytdlp: 'yt-dlp', ffmpeg: '', outDir: path.join(os.homedir(), 'Videos', 'Siphon'),
+    ytdlp: P ? P.bin('yt-dlp') : 'yt-dlp', ffmpeg: '', outDir: path.join(os.homedir(), 'Videos', 'Siphon'),
     quality: '1080', recode: false, cookiesBrowser: '', cookiesFile: '',
     autoImport: true, addToTimeline: true,
-    projectDirs: {},
-    vaultLog: ''
+    projectDirs: (P && !P.isWin) ? {} : { 'sam altman metromediahouse': 'C:\\Users\\Yug\\Videos\\sam altman metro media house recreate' },
+    vaultLog: (P && !P.isWin) ? '' : 'C:\\obsidian\\valute 1\\Siphon\\Siphon Download Log.md'
   };
   let S = Object.assign({}, defaults);
   try { fs.mkdirSync(DATA, { recursive: true }); S = Object.assign(S, JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))); } catch (e) {}
@@ -61,7 +62,7 @@
     else if (S.cookiesBrowser) a.push('--cookies-from-browser', S.cookiesBrowser);
     return a;
   }
-  const env = () => Object.assign({}, process.env, { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' });
+  const env = () => P ? P.env({ PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' }) : Object.assign({}, process.env, { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' });
 
   function run(args, onOut) {
     return new Promise((resolve, reject) => {
@@ -415,16 +416,16 @@
       const rec = '- FAIL ' + stamp() + ' | ' + job.platform + ' | "' + (job.title || job.url) + '" | ' + msg;
       log('ERR', rec); vaultLog(rec); cb.error && cb.error(msg);
     });
-    return { cancel() { cancelled = true; try { cp.exec('taskkill /pid ' + p.pid + ' /T /F'); } catch (e) {} } };
+    return { cancel() { cancelled = true; try { if (P && !P.isWin) P.killTree(p.pid); else cp.exec('taskkill /pid ' + p.pid + ' /T /F'); } catch (e) {} } };
   }
 
   function version(bin, flag) {
-    return new Promise(res => { cp.execFile(bin, [flag || '--version'], { windowsHide: true }, (e, so) => res(e ? null : String(so).split('\n')[0].trim())); });
+    return new Promise(res => { cp.execFile(P ? P.bin(bin) : bin, [flag || '--version'], { windowsHide: true, env: env() }, (e, so) => res(e ? null : String(so).split('\n')[0].trim())); });
   }
   async function doctor() {
-    return { ytdlp: await version(S.ytdlp), ffmpeg: await version(S.ffmpeg || 'ffmpeg', '-version'), node: await version('node') };
+    return { ytdlp: await version(S.ytdlp), ffmpeg: await version(S.ffmpeg || (P ? P.bin('ffmpeg') : 'ffmpeg'), '-version'), node: await version('node') };
   }
-  function reveal(file) { try { cp.exec('explorer.exe /select,"' + file + '"'); } catch (e) {} }
+  function reveal(file) { try { if (P && !P.isWin) P.reveal(file); else cp.exec('explorer.exe /select,"' + file + '"'); } catch (e) {} }
 
   // Chunked preview fallback (js/chunkengine.js): ~30 s pieces of 240p around the playhead instead of caching the whole video.
   let CE = null;
@@ -432,7 +433,7 @@
     if (!CE) {
       const dir = path.dirname(decodeURIComponent(location.pathname).replace(new RegExp('^/([A-Za-z]:)'), '$1'));
       CE = require(path.join(dir, 'js', 'chunkengine.js'));
-      let ff = S.ffmpeg || 'ffmpeg'; try { if (fs.existsSync(ff) && fs.statSync(ff).isDirectory()) ff = path.join(ff, 'ffmpeg.exe'); } catch (x) {}
+      let ff = S.ffmpeg || (P ? P.bin('ffmpeg') : 'ffmpeg'); try { if (fs.existsSync(ff) && fs.statSync(ff).isDirectory()) ff = path.join(ff, P ? P.exeName('ffmpeg') : 'ffmpeg.exe'); } catch (x) {}
       CE.configure({ ytdlp: S.ytdlp, ffmpeg: ff });
     }
     return CE;

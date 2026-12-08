@@ -19,7 +19,10 @@
 <link rel="stylesheet" href="css/shortcuts.css?v=1796677313">
 <link rel="stylesheet" href="css/tool-textanim.css?v=1796691001">
 <link rel="stylesheet" href="css/images.css?v=1796677313">
+<link rel="stylesheet" href="css/assets.css?v=1">
 <link rel="stylesheet" href="css/fluid.css?v=1796677313">
+<link rel="stylesheet" href="css/vertical.css?v=1796728681">
+<script src="js/platform.js"></script>
 <script src="js/theme.js?v=1796677313"></script>
 </head>
 <body>
@@ -27,7 +30,7 @@
 
   <header>
     <div class="logo"><svg class="lg" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3v11m0 0l-4.5-4.5M12 14l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Siphon</span><em id="hostBadge">--</em></div>
-    <div class="tog" id="modeSw"><button id="mDl" class="seg on">Download</button><button id="mTools" class="seg">Tools</button><button id="mGrid" class="seg">Grid</button><button id="mTr" class="seg">Captions</button><button id="mText" class="seg">Text</button></div>
+    <div class="tog" id="modeSw"><button id="mDl" class="seg on">Download</button><button id="mTools" class="seg">Tools</button><button id="mGrid" class="seg">Grid</button><button id="mTr" class="seg">Captions</button><button id="mText" class="seg">Text</button><button id="mAssets" class="seg">Assets</button></div>
     <div class="hbtns">
       <button id="btnQueue" class="icon" title="Downloads" aria-label="Downloads"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 4v10m0 0l-4-4m4 4l4-4M5 15v3a2 2 0 002 2h10a2 2 0 002-2v-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><b id="qCount" class="hide">0</b></button>
       <button id="btnSettings" class="icon" title="Settings" aria-label="Settings"><svg class="ic" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h9m4 0h3M4 17h3m4 0h9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
@@ -40,12 +43,11 @@
       <input id="omni" type="text" spellcheck="false" placeholder="Search or paste a link">
       <button id="go" class="primary">Go</button>
     </div>
-    <div class="chips"><div class="tog"><button id="tYT" class="seg on">YouTube</button><button id="tPin" class="seg">Pinterest</button><button id="tImg" class="seg">Images</button></div><label id="vOnlyWrap" class="vonly hide"><input type="checkbox" id="vOnly" class="sw" checked> Videos only</label><span id="status" class="status"></span></div>
+    <div class="chips"><div class="tog"><button id="tYT" class="seg on">YouTube</button><button id="tPin" class="seg">Pinterest</button></div><label id="vOnlyWrap" class="vonly hide"><input type="checkbox" id="vOnly" class="sw" checked> Videos only</label><span id="status" class="status"></span></div>
   </div>
 
   <main id="results" class="grid"><div class="empty">Search for a video or paste a link to begin.</div></main>
 
-  <section id="images" class="hide"></section>
 
   <!-- Tools mode -->
   <section id="tools" class="hide"><div id="toolsBody"></div></section>
@@ -58,6 +60,7 @@
 
   <!-- Text mode (js/tool-textanim.js mounts into #textBody via window.SiphonTextTab.mount) -->
   <section id="text" class="hide"><div id="textBody"></div></section>
+  <section id="assets" class="hide"><div id="assetsBody"></div></section>
 
   <!-- Transcribe (Vaani) = the Advanced view of the Captions mode -->
   <section id="transcribe" class="hide"><div class="cap-backrow"><button id="capBack" class="cap-link" type="button">&larr; Back to Captions</button></div><div id="trBody"></div></section>
@@ -181,7 +184,7 @@
 <script src="js/main.js?v=1796677313"></script>
 <script src="js/toolkit.js?v=1796677313"></script>
 <script src="js/hotkeys.js?v=1796677313"></script>
-<script src="js/tools.js?v=1796691001"></script>
+<script src="js/tools.js?v=1796728681"></script>
 <script src="js/tool-wheel.js?v=1796677313"></script>
 <script src="js/fxrank.js?v=1796677313"></script>
 <script src="js/tool-fx.js?v=1796677313"></script>
@@ -189,12 +192,17 @@
 <script src="js/tool-carousel.js?v=1796677313"></script>
 <script src="js/tool-motion.js?v=1796677313"></script>
 <script src="js/tool-bounce.js?v=1796677313"></script>
+<script src="js/tool-comp.js?v=1"></script>
+<script src="js/tool-silence.js?v=1"></script>
+<script src="js/tool-compsaver.js?v=1"></script>
+<script src="js/tool-decompose.js?v=1"></script>
 <script src="js/shortcuts.js?v=1796677313"></script>
-<script src="js/tool-textanim.js?v=1796691001"></script>
+<script src="js/tool-textanim.js?v=1796728681"></script>
+<script src="js/assets.js?v=1"></script>
+<script src="js/sfx.js?v=1"></script>
 <script src="js/transcribe.js?v=1796677313"></script>
-<script src="js/captions.js?v=1796691001"></script>
-<script src="js/imgengine.js?v=1796677313"></script>
-<script src="js/images.js?v=1796677313"></script>
+<script src="js/fonts.js?v=1796727903"></script>
+<script src="js/captions.js?v=1796728681"></script>
 <script src="js/fluid.js?v=1796677313"></script>
 </body>
 </html>

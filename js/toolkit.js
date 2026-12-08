@@ -14,10 +14,19 @@
     t.textContent = msg; t.classList.remove('hide');
     clearTimeout(th); th = setTimeout(function () { t.classList.add('hide'); }, ms || 2600);
   }
+  function osName() { try { return (window.navigator.platform || '').toLowerCase().indexOf('mac') === 0 ? 'mac' : 'win'; } catch (e) { return 'win'; } }
+  /* dataDir(): per-user Siphon data folder. Win %APPDATA%/Siphon, Mac ~/Library/Application Support/Siphon (forward slashes). */
+  function dataDir() {
+    try {
+      var p = String(window.__adobe_cep__.getSystemPath('userData')); p = decodeURI(p).replace(/^file:\/+/, '').split('\\').join('/');
+      if (!/^[A-Za-z]:/.test(p)) p = '/' + p.replace(/^\/+/, '');
+      return p.replace(/\/+$/, '') + '/Siphon';
+    } catch (e) { return ''; }
+  }
   function extDir() {
     try {
       var p = window.__adobe_cep__.getSystemPath('extension');
-      return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/');
+      var s = decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); return /^[A-Za-z]:/.test(s) ? s : '/' + s.replace(/^\/+/, '');
     } catch (e) { return ''; }
   }
   /* ev(jsxFile, script, cb): AE drops globals between evalScript calls, so the jsx file is evaluated in the SAME call as `script`.
@@ -179,7 +188,7 @@
     /* register({id, title, order, hosts:['AE','PPRO'], build: function (bodyEl, api) {}}). tools.js renders every registered def as a collapsible card in the Tools tab, sorted by order. */
     register: function (def) { if (def && def.id && typeof def.build === 'function') defs.push(def); },
     list: function () { return defs.slice().sort(function (a, b) { return (a.order || 100) - (b.order || 100); }); },
-    api: { ov: ov, ui: { num: num, slider: slider, seg: seg, iconBtn: iconBtn, hint: hint }, head: null, h: h, svg: svg, toast: toast, ev: ev, call: call, run: run, store: store, extDir: extDir, host: function () { return hostApp; }, onHost: function (fn) { hostCbs.push(fn); if (hostApp) fn(hostApp); } },
+    api: { ov: ov, ui: { num: num, slider: slider, seg: seg, iconBtn: iconBtn, hint: hint }, head: null, h: h, svg: svg, toast: toast, ev: ev, call: call, run: run, store: store, extDir: extDir, os: osName, dataDir: dataDir, host: function () { return hostApp; }, onHost: function (fn) { hostCbs.push(fn); if (hostApp) fn(hostApp); } },
     setSink: function (fn) { sink = fn; }, setHintSink: function (fn) { hintSink = fn; },
     /* called by tools.js poll when the host app is known: 'AE' or 'PPRO' */
     setHost: function (app) { if (app === hostApp) return; hostApp = app; for (var i = 0; i < hostCbs.length; i++) { try { hostCbs[i](app); } catch (e) {} } }

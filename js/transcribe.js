@@ -1,5 +1,5 @@
-﻿/* Siphon Transcribe mode: Vaani (local Whisper transcriber) inside the panel.
-   Vaani stays the engine (a local transcriber folder, read-only here). This file starts/reuses/stops its server on
+/* Siphon Transcribe mode: Vaani (local Whisper transcriber) inside the panel.
+   Vaani stays the engine (C:\Users\Yug\LocalTranscriber, read-only here). This file starts/reuses/stops its server on
    127.0.0.1:8765 and re-creates Vaani's UI on top of its /api/jobs API. Plain ES5, no globals, no global key handlers.
    All server calls go through node's http (no Origin header): the server answers 403 to a file:// page's fetch/XHR. */
 (function () {
@@ -8,7 +8,8 @@
 
   var HOST = '127.0.0.1', PORT = 8765;
   try { var tp = parseInt(process.env.SIPHON_TRANSCRIBE_TEST_PORT, 10); if (tp > 1024 && tp < 65536) PORT = tp; } catch (e) {}   /* smoke tests only; never set in normal use */
-  var DEFAULT_DIR = require('path').join(require('os').homedir(), 'LocalTranscriber');
+  var P = (typeof window !== 'undefined' && window.SiphonPlatform) || null;
+  var DEFAULT_DIR = (P && !P.isWin) ? '' : 'C:\\Users\\Yug\\LocalTranscriber';
   var START_TIMEOUT_MS = 60000;          // wait for /api/health after starting the engine
   var IDLE_MS = 10 * 60 * 1000;          // stop an engine Siphon started after this long with no job and the tab unused
   var KEY_TR = 'siphon.transcribe';
@@ -45,7 +46,7 @@
     var child = null, ours = false, starting = null, lastErr = '', state = 'unknown', listener = null;
 
     function setState(s) { state = s; if (listener) { try { listener(s); } catch (e) {} } }
-    function pyPath(dir) { return path.join(dir, '.venv', 'Scripts', 'pythonw.exe'); }
+    function pyPath(dir) { if (P && !P.isWin) return path.join(dir, '.venv', 'bin', 'python'); return path.join(dir, '.venv', 'Scripts', 'pythonw.exe'); }
 
     /* returns '' when the install looks usable, otherwise a message for the tab */
     function check(dir) {
@@ -73,16 +74,17 @@
       try {
         if (!c) return;
         if (process.platform === 'win32' && c.pid) cp.spawnSync('taskkill', ['/pid', String(c.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore' });
-        else c.kill();
+        else { if (P && c.pid) P.killTree(c.pid); c.kill(); }
       } catch (e) { try { c.kill(); } catch (x) {} }
     }
 
     /* Crash-proof cleanup. The engine we start is recorded in %APPDATA%\Siphon\vaani-engine.json together with the panel process that owns it,
        and a tiny hidden PowerShell watcher kills exactly that engine tree when the owner process disappears (panel closed, host quit or crashed).
        Only a process we started, still named pythonw, is ever touched. */
-    var PIDFILE = path.join(process.env.APPDATA || '', 'Siphon', 'vaani-engine.json');
+    var PIDFILE = P ? path.join(P.dataDir(), 'vaani-engine.json') : path.join(process.env.APPDATA || '', 'Siphon', 'vaani-engine.json');
     function alive(pid) { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } }
     function isPythonw(pid) {
+      if (P && !P.isWin) return P.procNameHas(pid, 'python');
       try {
         var r = cp.spawnSync('tasklist', ['/FI', 'PID eq ' + pid, '/FO', 'CSV', '/NH'], { windowsHide: true, encoding: 'utf8', timeout: 4000 });
         return /pythonw/i.test(String(r.stdout || ''));
@@ -112,7 +114,7 @@
         if (!j || !j.pid) { fs.unlinkSync(PIDFILE); return; }
         if (j.owner && alive(j.owner) && j.owner !== process.pid) return;   /* another open panel still owns it */
         if (j.owner === process.pid) return;
-        if (alive(j.pid) && isPythonw(j.pid)) cp.spawnSync('taskkill', ['/PID', String(j.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 6000 });
+        if (alive(j.pid) && isPythonw(j.pid)) { if (P && !P.isWin) P.killTree(j.pid); else cp.spawnSync('taskkill', ['/PID', String(j.pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 6000 }); }
         fs.unlinkSync(PIDFILE);
       } catch (e) {}
     }
@@ -429,7 +431,7 @@
     if (d.app) els.foot.textContent = d.app.name + ' ' + d.app.version + ' \u00b7 runs entirely on this PC, nothing is uploaded anywhere';
     var w = [];
     if (!d.model_exists) w.push('The Whisper model files were not found in ' + (d.engine && d.engine.model_dir ? d.engine.model_dir : 'the Vaani models folder') + '.');
-    if (!d.ffmpeg) w.push('ffmpeg was not found. Install it with: winget install Gyan.FFmpeg');
+    if (!d.ffmpeg) w.push('ffmpeg was not found. Install it with: ' + (P ? P.installHint('ffmpeg') : 'winget install Gyan.FFmpeg'));
     if (d.gpu_free_mb !== null && d.gpu_free_mb !== undefined && d.gpu_free_mb < 2500) w.push('Little GPU memory is free (' + d.gpu_free_mb + ' MB). Close games or heavy apps, otherwise transcription may fall back to the slower CPU.');
     folderMsg = w.join(' ');
     var s = SV.state();
@@ -477,7 +479,7 @@
   /* ---- host (Premiere/AE) helpers ---- */
   function extDir() {
     try {
-      var p = window.__adobe_cep__.getSystemPath('extension');
+      if (window.SiphonPlatform) return window.SiphonPlatform.extDir(); var p = window.__adobe_cep__.getSystemPath('extension');
       return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/');
     } catch (e) { return ''; }
   }

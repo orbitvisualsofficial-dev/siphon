@@ -5,7 +5,8 @@ var fs = require('fs');
 var path = require('path');
 
 var APPDATA = process.env.APPDATA || path.join(process.env.USERPROFILE || '.', 'AppData', 'Roaming');
-var CACHE_DIR = path.join(APPDATA, 'Siphon', 'preview', 'chunks');
+var P = (typeof window !== 'undefined' && window.SiphonPlatform) || null;
+var CACHE_DIR = P ? path.join(P.dataDir(), 'preview', 'chunks') : path.join(APPDATA, 'Siphon', 'preview', 'chunks');
 var CHUNK_SEC = 30;
 var PART_SEC = 10;
 var MAX_FFMPEG = 4;
@@ -56,7 +57,7 @@ function chunkInfo(url, cb) {
   var done = false;
   function fin(e, r) { if (done) return; done = true; cb(e, r); }
   var args = ['--no-warnings', '--js-runtimes', 'node', '--no-playlist', '-j', url];
-  cp.execFile(CFG.ytdlp, args, { maxBuffer: 256 * 1024 * 1024, windowsHide: true, timeout: 90000 }, function (err, stdout, stderr) {
+  cp.execFile(CFG.ytdlp, args, { maxBuffer: 256 * 1024 * 1024, windowsHide: true, timeout: 90000, env: P ? P.env() : process.env }, function (err, stdout, stderr) {
     if (err) return fin(new Error('yt-dlp failed: ' + (String(stderr || err.message).split('\n').filter(Boolean).pop() || err.message)));
     var j;
     try { j = JSON.parse(stdout); } catch (e) { return fin(new Error('yt-dlp JSON parse failed')); }
@@ -139,7 +140,7 @@ function startJob(job) {
     job.cb(job.cancelled ? cancelledErr() : err);
     pump();
   }
-  var child = cp.spawn(CFG.ffmpeg, job.args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  var child = cp.spawn(CFG.ffmpeg, job.args, { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'], env: P ? P.env() : process.env });
   job.child = child;
   var errText = '';
   child.stderr.on('data', function (d) { if (errText.length < 4000) errText += d; });

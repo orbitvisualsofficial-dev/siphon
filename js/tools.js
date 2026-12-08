@@ -216,6 +216,7 @@
   function gridLayout() {
     if (!els.prev || !els.gpv || !els.gleft) return;
     var cw = els.gpv.clientWidth - 18, colH = els.gleft.clientHeight, maxH = Math.max(60, Math.round(colH * 0.38) - 44);
+    if (window.innerWidth < 640) maxH = Math.max(60, Math.round((window.innerHeight || 800) * 0.15) - 12);   /* vertical layout: sticky preview */
     if (cw < 40) return;
     var w = Math.max(60, Math.min(cw, maxH * 16 / 9));
     els.prev.style.width = Math.round(w) + 'px'; els.prev.style.height = Math.round(w * 9 / 16) + 'px';
@@ -589,7 +590,8 @@
   /* Modes: 'dl' (Download), 'tools', 'grid', 'tr' (Captions, js/captions.js; its Advanced view is js/transcribe.js, see sub()). Other scripts use window.SiphonModes
      (get / set / sub / onChange) instead of touching this switch. */
   var mode = 'dl', modeListeners = [], trSub = 'cap';   /* 'tr' has two views: 'cap' (Captions, js/captions.js) and 'adv' (Advanced = the Vaani tab, js/transcribe.js) */
-  var MODE_BTN = { dl: 'mDl', tools: 'mTools', grid: 'mGrid', tr: 'mTr', text: 'mText' };
+  var assetsMounted = false;
+  var MODE_BTN = { dl: 'mDl', tools: 'mTools', grid: 'mGrid', tr: 'mTr', text: 'mText', assets: 'mAssets' };
   var textMounted = false;
   function setMode(m) {
     if (!MODE_BTN[m]) m = 'dl';
@@ -603,6 +605,8 @@
     if ($('transcribe')) $('transcribe').classList.toggle('hide', m !== 'tr' || trSub !== 'adv');
     if ($('captions')) $('captions').classList.toggle('hide', m !== 'tr' || trSub !== 'cap');
     if ($('text')) $('text').classList.toggle('hide', m !== 'text');
+    if ($('assets')) $('assets').classList.toggle('hide', m !== 'assets');
+    if (m === 'assets' && !assetsMounted && window.SiphonAssetsTab && typeof window.SiphonAssetsTab.mount === 'function') { assetsMounted = true; try { window.SiphonAssetsTab.mount($('assetsBody')); } catch (e) { assetsMounted = false; } }
     if (m === 'text' && !textMounted && window.SiphonTextTab && typeof window.SiphonTextTab.mount === 'function') { textMounted = true; try { window.SiphonTextTab.mount($('textBody')); } catch (e) { textMounted = false; } }
     try { localStorage.setItem(KEY_MODE, m); } catch (e) {}
     active = tools || grid;
@@ -630,6 +634,7 @@
   if ($('mGrid')) $('mGrid').onclick = function () { setMode('grid'); };
   if ($('mTr')) $('mTr').onclick = function () { setMode('tr'); };
   if ($('mText')) $('mText').onclick = function () { setMode('text'); };
+  if ($('mAssets')) $('mAssets').onclick = function () { setMode('assets'); };
   var saved = ''; try { saved = localStorage.getItem(KEY_MODE) || ''; } catch (e) {}
-  if (saved === 'tools' || saved === 'grid' || saved === 'tr' || saved === 'text') setMode(saved);
+  if (saved === 'tools' || saved === 'grid' || saved === 'tr' || saved === 'text' || saved === 'assets') setMode(saved);
 })();

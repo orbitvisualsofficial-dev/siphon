@@ -1,0 +1,84 @@
+/* Siphon vertical layout (Round 4, section V). Loaded LAST (after fluid.css). Everything is inside max-width:639px, so the wide layout (>=640px) is untouched.
+   The panel is the window, so the viewport width is the panel width. JS side: window.innerWidth < 640 is used by renderPreview (captions.js), gridLayout (tools.js) and the card drag (captions.js / tool-textanim.js). */
+.cp-sec{display:none}
+@media (max-width:639px){
+
+/* ---------- header: logo + buttons on row 1, the 6 tabs on row 2 (equal widths, never cut) ---------- */
+#app header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;height:auto;padding:6px 10px 4px;row-gap:6px}
+#app header .logo{order:1}
+#app header .hbtns{order:2}
+#app header #modeSw{order:3;flex:0 0 100%;width:100%;min-width:0;overflow:hidden}
+#app header #modeSw .seg{flex:1 0 auto;min-width:0;padding:0 5px;height:26px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+@media (max-width:359px){#app header #modeSw .seg{font-size:11px;padding:0 3px}}
+
+/* ---------- Grid / Captions / Text: one scrolling column ---------- */
+#captions,#grid,#text{padding:0 8px 0;overflow:hidden}
+#capBody,#textBody,#gridBody{display:flex;flex-direction:column;gap:8px;grid-template-columns:none;grid-template-rows:none;overflow-x:hidden;overflow-y:auto;padding-bottom:8px;min-height:0}
+#capBody::-webkit-scrollbar,#textBody::-webkit-scrollbar,#gridBody::-webkit-scrollbar{width:6px}
+#capBody::-webkit-scrollbar-thumb,#textBody::-webkit-scrollbar-thumb,#gridBody::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:3px}
+.cpx .cp-left,.cpx .cp-right{display:contents}
+.cpx .cp-card{flex:none;min-height:0}
+.cpx .cp-hd{cursor:default!important}
+
+/* sticky preview (~17% of the panel height) */
+.cpx .cp-pv,.cpx .ta-pv,.cpx .g-pv{position:sticky;top:0;z-index:6;background:var(--s1);box-shadow:0 8px 0 var(--bg)}
+.cpx .ta-frame{flex:none;height:calc(17vh - 44px);min-height:56px;margin-top:2px}
+.cpx .ta-stage{font-size:17px;line-height:22px}
+
+/* scrub fields: 2 columns, full labels (wrap instead of cutting) */
+.cpx .nf{height:auto;min-height:34px;padding:4px 9px}
+.cpx .nf-l{white-space:normal;overflow:visible;text-overflow:clip;line-height:14px;font-size:12px}
+.cpx .nf-v{font-size:12.5px}
+.ta-cells,.g-cells{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+.ta-cells .nf,.ta-cells .cp-seg.tog,.g-cells .nf,.g-cells .cp-seg.tog{height:auto;min-height:36px}
+.ta-cells .cp-seg .seg,.g-cells .cp-seg .seg{height:30px}
+.ta-segrow{grid-column:1/-1}
+.cpx .cp-g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cpx .cp-g3 .span2{grid-column:1/-1}
+/* Grid: Rows / Columns / Gap / Step / Per step / Seed as a 3 x 2 block, label above the value */
+.g-cells{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.g-cells .nf{flex-direction:column;align-items:flex-start;gap:0;padding:5px 9px}
+.g-cells .nf .nf-v{text-align:left}
+.g-cells .nf.cc{flex-direction:row;align-items:center;gap:5px}
+.g-cells .span2,.g-cells .cp-seg,.g-cells .cc{grid-column:1/-1}
+.g-cells .cp-seg.tog{grid-column:1/-1}
+
+/* presets / Grid order: wrapping pill chips instead of tiles */
+.ta-grid,.g-chips{display:flex;flex-wrap:wrap;gap:5px;overflow:visible;align-content:flex-start;grid-template-columns:none}
+.ta-grid .ta-chip,.g-chips .ta-chip{flex:none;height:28px;padding:0 11px;border-radius:99px;overflow:visible;text-overflow:clip}
+.ta-grid .ta-ph{width:56px;height:28px;border-radius:99px;flex:none}
+.ta-x{opacity:1;top:50%;margin-top:-8px;right:3px}
+.ta-user{padding-right:22px!important}
+.ta-pr,.g-or{min-height:0}
+
+/* Captions: preview card, transcript box ~120px, controls flow in the page */
+.cp-tr .cp-list{flex:none;height:120px;min-height:0}
+.cp-cwrap{flex:none;height:auto!important}
+.cp-cwrap.clip{overflow:visible}
+.cp-cin{position:static!important;width:auto!important;transform:none!important}
+.cp-cin.roomy,.cp-cin.roomy .cp-stack{gap:6px}
+.cp-cin .cp-chips{flex-wrap:wrap;height:auto;overflow:visible;row-gap:5px}
+.cp-cin .cp-prow,.cp-cin.roomy .cp-prow{height:auto;min-height:30px;flex-wrap:wrap;align-items:flex-start;row-gap:6px}
+.cp-cin .cp-pacts{margin-left:auto}
+.cp-cin .cp-g3.cp-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.cp-cols>.cp-stack{display:contents}
+.cp-cols .cp-sec{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:26px;padding:0 4px;margin-top:4px;border-radius:6px;background:transparent;color:var(--t2);font-size:12px;font-weight:600;text-align:left}
+.cp-cols .cp-sec:after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+.cp-cols .cp-stack.shut>.cp-sec:after{transform:rotate(-45deg)}
+.cp-cols .cp-stack.shut>:not(.cp-sec){display:none}
+.cp-cols .cp-sec:hover{color:var(--t1)}
+.cp-cols .nf,.cp-cols .cp-seg.tog{height:auto;min-height:34px}
+.cp-cols .cp-seg.tog{grid-column:auto}
+.cp-fontlist{width:100%}
+
+/* primary action pinned at the bottom of the scroll area */
+.cp-ctl .cp-status{position:sticky;bottom:46px;z-index:5;background:var(--s1);margin:6px 0 0;padding:2px 4px 0}
+.cp-ctl .cp-arow{position:sticky;bottom:0;z-index:5;margin:0 -8px -8px;padding:8px;background:var(--s1);border-radius:0 0 12px 12px;box-shadow:0 -6px 8px -4px var(--s1)}
+.cp-add{height:36px}
+.cp-add,.cp-srt{min-width:0}
+.g-ctl .tgo,.g-ctl .cp-add{height:36px}
+}
+@media (max-width:639px){
+/* the generic button text may need two lines on a very narrow panel */
+.cp-add{white-space:normal;line-height:15px}
+}

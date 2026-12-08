@@ -186,10 +186,19 @@
           ev.preventDefault();
           try { handle.setPointerCapture(ev.pointerId); } catch (e) {}
           handle.classList.add('on');
+          var offY = 0, locked = false, lockY = 0;
+          function rawY(e) { var r = sv.getBoundingClientRect(); return 1 - ((e.clientY - r.top) / r.height * H - PADY) / UH; }
           function mv(e) {
-            var r = sv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
+            var r = sv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
             cur[ix] = r3(clamp((px - PADX) / UW, 0, 1));
-            cur[ix + 1] = r3(clamp(1 - (py - PADY) / UH, YLO, YHI));
+            /* Shift: snap the handle to 0 degrees (its y equals its anchor's y: 0 for handle 1, 1 for handle 2). Releasing Shift resumes from the locked y without a jump. */
+            if (e.shiftKey) {
+              if (!locked) { locked = true; lockY = (ix === 0) ? 0 : 1; }
+              cur[ix + 1] = lockY;
+            } else {
+              if (locked) { locked = false; offY = lockY - rawY(e); }
+              cur[ix + 1] = r3(clamp(rawY(e) + offY, YLO, YHI));
+            }
             render(false);
           }
           function up() {

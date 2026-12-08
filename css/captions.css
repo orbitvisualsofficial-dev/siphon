@@ -158,3 +158,6 @@ button.cp-chip:hover{background:var(--s3);color:var(--t1)}
 .cpx .tstatus.bad{color:var(--err)}
 .cpx .tnote{flex:none;margin:6px 4px 0;font-size:12px;line-height:16px;color:var(--t3)}
 .cpx.off .nf,.cpx.off .cp-seg{pointer-events:none;opacity:.45}
+
+.cp-dropph{flex:none;border:2px dashed var(--accent);border-radius:12px;opacity:.7;box-sizing:border-box}
+.cp-hd{cursor:grab;user-select:none;-webkit-user-select:none}

@@ -152,7 +152,7 @@
 
   /* ---- host calls (same pattern as tools.js / transcribe.js: the jsx file is loaded inside the same evalScript call) ---- */
   function extDir() {
-    try { var p = window.__adobe_cep__.getSystemPath('extension'); return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); } catch (e) { return ''; }
+    try { if (window.SiphonPlatform) return window.SiphonPlatform.extDir(); var p = window.__adobe_cep__.getSystemPath('extension'); return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); } catch (e) { return ''; }
   }
   function evJsx(file, script, cb) {
     var d = extDir();
@@ -209,7 +209,7 @@
     { name: 'Clean', fams: ['Arial'], bold: true, style: { fill: '#ffffff', stroke: { on: true, color: '#000000', width: 6 }, position: 'bottom', offsetY: 120 } },
     { name: 'Bold Pop', fams: ['Arial Black', 'Impact', 'Arial'], bold: true, style: { caps: true, size: 96, fill: '#ffffff', stroke: { on: true, color: '#000000', width: 8 }, highlight: { on: true, color: '#FFD60A' }, position: 'middle', offsetY: 0 } },
     { name: 'Boxed', fams: ['Arial'], bold: true, style: { fill: '#ffffff', stroke: { on: false }, box: { on: true, color: '#000000', opacity: 70, padding: 20, radius: 12 }, position: 'bottom', offsetY: 120 } },
-    { name: 'Minimal', fams: ['Segoe UI', 'Arial'], bold: false, style: { size: 60, fill: '#ffffff', stroke: { on: false }, shadow: { on: true, color: '#000000', opacity: 60, blur: 10, distance: 3 }, position: 'bottom', offsetY: 100 } }
+    { name: 'Minimal', fams: ['Segoe UI', 'Helvetica Neue', 'Arial'], bold: false, style: { size: 60, fill: '#ffffff', stroke: { on: false }, shadow: { on: true, color: '#000000', opacity: 60, blur: 10, distance: 3 }, position: 'bottom', offsetY: 100 } }
   ];
   function isBuiltin(name) { for (var i = 0; i < BUILTIN.length; i++) if (BUILTIN[i].name === name) return true; return false; }
 
@@ -235,6 +235,14 @@
     return { fontFamily: fams[0], font: fams[0] };
   }
   function loadFonts(cb) {
+    if (window.SiphonFonts) {   /* js/fonts.js: complete list (AE allFonts, or OS folders), no cap */
+      window.SiphonFonts.load(function () {
+        var fl = window.SiphonFonts.flat().filter(function (f) { return !f.dup; });
+        if (fl.length) { fonts = fl; fontsFromHost = true; }
+        if (cb) cb();
+      });
+      return;
+    }
     evCap('siphonCapFonts()', function (r) {
       var o = hostReply(r), list = null, i, seen = {}, out = [];
       if (o.ok) { try { list = JSON.parse(o.msg); } catch (e) { list = null; } }
@@ -257,7 +265,7 @@
   }
 
   /* ================= persistence (%APPDATA%\Siphon\caption-styles.json) ================= */
-  function storeFile() { return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Siphon', 'caption-styles.json'); }
+  function storeFile() { if (window.SiphonPlatform) return path.join(window.SiphonPlatform.dataDir(), 'caption-styles.json'); return path.join(process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming'), 'Siphon', 'caption-styles.json'); }
   var S = { style: normStyle(null), words: 3, lines: 1, preset: 'Clean', custom: false, user: [] };   /* user: [{name, style}] */
   var snap = '';                    /* JSON of the style when the current preset was applied: differs => "Custom" */
   (function load() {
@@ -347,6 +355,15 @@
 
   /* searchable font select (a short list popup: there can be hundreds of fonts) */
   function fontPicker() {
+    if (window.SiphonFonts) {   /* js/fonts.js picker: grouped by family, search, Recent, virtualised */
+      var sfw = window.SiphonFonts.picker({
+        getPs: function () { return S.style.font; }, getFamily: function () { return S.style.fontFamily || S.style.font; },
+        onPick: function (f) { S.style.font = f.ps; S.style.fontFamily = f.family; styleChanged(); }
+      });
+      sfw.className += ' cp-font';
+      syncs.push(function () { sfw.sync(); });
+      return sfw;
+    }
     var wrap = h('div', 'cp-font'), inp = h('input', 'cp-fontin'), list = h('div', 'cp-fontlist hide'), items = [], hi = 0, open = false;
     inp.type = 'text'; inp.placeholder = 'Search fonts'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Font');
     function label(f) { return f.family + (f.style && !/^(regular|normal|roman|book)$/i.test(f.style) ? ' · ' + f.style : ''); }
@@ -378,6 +395,75 @@
     syncs.push(function () { if (!open) inp.value = curLabel(); });
     return wrap;
   }
+
+  /* Card drag-reorder shared by the Captions and Text tabs (same code in both files; first one loaded defines it).
+     Drag a card by its header (not its buttons) between .cp-left / .cp-right. Order saved in localStorage siphon.cardorder.<key>. */
+  if (!window.SiphonCardDrag) window.SiphonCardDrag = (function () {
+    function cid(card) { var a = (card.className || '').split(/\s+/), i; for (i = 0; i < a.length; i++) if (a[i] && a[i] !== 'cp-card') return a[i]; return ''; }
+    function cols(root) { return [root.querySelector('.cp-left'), root.querySelector('.cp-right')]; }
+    function save(root, key) {
+      var o = {}, cs = cols(root), i, k, ch;
+      for (i = 0; i < 2; i++) { if (!cs[i]) continue; o[i] = []; ch = cs[i].children; for (k = 0; k < ch.length; k++) if (ch[k].classList.contains('cp-card')) o[i].push(cid(ch[k])); }
+      try { window.localStorage.setItem('siphon.cardorder.' + key, JSON.stringify(o)); } catch (e) { }
+    }
+    function apply(root, key) {
+      var o = null, cs = cols(root), all = {}, i, k, j, ch;
+      try { o = JSON.parse(window.localStorage.getItem('siphon.cardorder.' + key) || 'null'); } catch (e) { o = null; }
+      if (!o) return;
+      for (i = 0; i < 2; i++) { if (!cs[i]) continue; ch = cs[i].children; for (k = 0; k < ch.length; k++) all[cid(ch[k])] = ch[k]; }
+      for (i = 0; i < 2; i++) {
+        if (!cs[i] || !o[i]) continue;
+        for (j = 0; j < o[i].length; j++) if (all[o[i][j]]) { cs[i].appendChild(all[o[i][j]]); delete all[o[i][j]]; }
+      }
+    }
+    function setup(root, key) {
+      var cs = cols(root); if (!cs[0] || !cs[1]) return;
+      apply(root, key);
+      var cards = root.querySelectorAll('.cp-card'), n;
+      for (n = 0; n < cards.length; n++) (function (card) {
+        var hd = card.querySelector('.cp-hd'); if (!hd) return;
+        hd.style.cursor = 'grab'; hd.style.touchAction = 'none'; hd.title = hd.title || 'Drag to move this card';
+        hd.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== 0 || window.innerWidth < 640 || (ev.target.closest && ev.target.closest('button,input,select,textarea,.tog,.seg,.nf'))) return;
+          var sx = ev.clientX, sy = ev.clientY, on = false, ph = document.createElement('div'), r0 = card.getBoundingClientRect();
+          ph.className = 'cp-dropph';
+          try { hd.setPointerCapture(ev.pointerId); } catch (e) { }
+          function mv(e) {
+            var dx = e.clientX - sx, dy = e.clientY - sy, k, cont = null, kids = [], ref = null, r, i, d, bd = 1e9;
+            if (!on) {
+              if (Math.abs(dx) + Math.abs(dy) < 6) return;
+              on = true; ph.style.height = Math.max(44, r0.height) + 'px';
+              card.parentNode.insertBefore(ph, card);
+              card.style.cssText += ';position:fixed;z-index:50;pointer-events:none;opacity:.88;box-shadow:0 8px 24px rgba(0,0,0,.5);width:' + r0.width + 'px;height:' + r0.height + 'px;left:' + r0.left + 'px;top:' + r0.top + 'px;margin:0';
+              document.body.classList.add('tl-dragging');
+            }
+            card.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            for (i = 0; i < 2; i++) {
+              r = cs[i].getBoundingClientRect();
+              if (e.clientX >= r.left && e.clientX <= r.right) { cont = cs[i]; break; }
+              d = Math.abs((r.left + r.right) / 2 - e.clientX); if (d < bd) { bd = d; cont = cs[i]; }
+            }
+            for (k = 0; k < cont.children.length; k++) if (cont.children[k] !== card && cont.children[k] !== ph && cont.children[k].classList.contains('cp-card')) kids.push(cont.children[k]);
+            for (k = 0; k < kids.length; k++) { r = kids[k].getBoundingClientRect(); if (e.clientY < (r.top + r.bottom) / 2) { ref = kids[k]; break; } }
+            if (ref) { if (ph.nextSibling !== ref || ph.parentNode !== cont) cont.insertBefore(ph, ref); }
+            else if (ph.parentNode !== cont || ph.nextSibling !== null) cont.appendChild(ph);
+          }
+          function up() {
+            hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up);
+            if (!on) return;
+            card.style.position = ''; card.style.zIndex = ''; card.style.pointerEvents = ''; card.style.opacity = ''; card.style.boxShadow = '';
+            card.style.width = ''; card.style.height = ''; card.style.left = ''; card.style.top = ''; card.style.margin = ''; card.style.transform = '';
+            document.body.classList.remove('tl-dragging');
+            if (ph.parentNode) { ph.parentNode.insertBefore(card, ph); ph.parentNode.removeChild(ph); }
+            save(root, key);
+            try { window.dispatchEvent(new Event('resize')); } catch (e) { }
+          }
+          hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+        });
+      })(cards[n]);
+    }
+    return { setup: setup };
+  })();
 
   function card(cls, title) {
     var c = h('div', 'cp-card ' + cls), hd = h('div', 'cp-hd'), t = txt('span', 'cp-ht', title);
@@ -467,6 +553,9 @@
       segf('Position', 'position', [['top', 'Top'], ['middle', 'Mid'], ['bottom', 'Btm']], ['Top of the frame', 'Middle of the frame', 'Bottom of the frame']),
       nfield('Offset', 'offsetY', -400, 600, 1), nfield('Max width', 'maxWidthPct', 30, 100, 1)
     ]);
+    /* vertical layout only (css/vertical.css): section headers that collapse their fields; hidden in the wide layout */
+    function secHead(stk, title) { var b = txt('button', 'cp-sec', title); b.type = 'button'; b.onclick = function () { stk.classList.toggle('shut'); relayout(); }; stk.insertBefore(b, stk.firstChild); }
+    secHead(colA, 'Text'); secHead(colB, 'Outline and shadow'); secHead(colC, 'Box and position');
     r = h('div', 'cp-g3 cp-cols'); r.appendChild(colA); r.appendChild(colB); r.appendChild(colC);
     els.cin.appendChild(r);
     els.cwrap.appendChild(els.cin); ct.el.appendChild(els.cwrap);
@@ -480,6 +569,7 @@
     els.right.appendChild(ct.el);
 
     body.appendChild(els.left); body.appendChild(els.right);
+    try { window.SiphonCardDrag.setup(body, 'captions'); } catch (e) { }
 
     syncAll(); renderList(); renderPreview(); paintButtons();
     window.addEventListener('resize', relayout);
@@ -593,6 +683,7 @@
     if (!els.frame) return;
     var st = S.style, fw = info.width || 1920, fh = info.height || 1080;
     var cw = els.pvCard.clientWidth - 16, colH = els.left.clientHeight, maxH = Math.max(60, Math.round(colH * 0.4) - 44);
+    if (window.innerWidth < 640) maxH = Math.max(60, Math.round((window.innerHeight || 800) * 0.17) - 12);   /* vertical layout: sticky preview ~17% of the panel height */
     if (cw < 40) return;
     var pw = Math.max(60, Math.min(cw, maxH * fw / fh)), ph = Math.round(pw * fh / fw), sc = pw / fw;
     var fr = els.frame; fr.style.width = Math.round(pw) + 'px'; fr.style.height = ph + 'px'; els.pvWrap.style.height = ph + 'px';
@@ -751,7 +842,7 @@
       job = T.submitFile(src.path, { language: 'auto' }, onProg, onSegs, onDone);
     }
     try {
-      proc = require('child_process').spawn('ffmpeg', ['-y', '-ss', String(a), '-t', String(dur), '-i', src.path, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tmp], { windowsHide: true });
+      proc = require('child_process').spawn(window.SiphonPlatform ? window.SiphonPlatform.bin('ffmpeg') : 'ffmpeg', ['-y', '-ss', String(a), '-t', String(dur), '-i', src.path, '-vn', '-ac', '1', '-ar', '16000', '-c:a', 'pcm_s16le', tmp], { windowsHide: true });
     } catch (e) { whole('ffmpeg could not start.'); return; }
     handle.ff = proc; job = handle;
     proc.stderr.on('data', function (d) { errTxt = (errTxt + d).slice(-400); });

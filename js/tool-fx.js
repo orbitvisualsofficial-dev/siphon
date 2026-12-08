@@ -47,6 +47,8 @@
   function dataFile(name) {
     var path = nodeReq('path'), env = null;
     try { env = (typeof process !== 'undefined' && process.env) ? process.env.APPDATA : null; } catch (e) {}
+    var P = (typeof window !== 'undefined') ? window.SiphonPlatform : null;
+    if (P && path) { var dd = P.dataDir(); return dd ? { dir: dd, file: path.join(dd, name) } : null; }
     if (!path || !env) return null;
     return { dir: path.join(env, 'Siphon'), file: path.join(env, 'Siphon', name) };
   }
