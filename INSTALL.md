@@ -94,46 +94,46 @@ This removes the panel. Your settings and logs (`%APPDATA%\Siphon` on Windows, `
 
 ## Troubleshooting
 
-**Siphon is not in Window > Extensions**
+### Siphon is not in Window > Extensions
 1. Quit After Effects / Premiere Pro **completely** (Windows: File > Exit, and check the taskbar; Mac: Cmd+Q) and start it again. Adobe only looks for new panels at startup.
 2. Run the install command again and check that it ends with `SIPHON IS INSTALLED.`
 3. Make sure you are looking under **Window > Extensions**, not File > Scripts. Some Adobe versions call the menu **Extensions (Legacy)**.
 4. Still missing: the panel folder must be exactly `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel` (Mac: `~/Library/Application Support/Adobe/CEP/extensions/com.siphon.panel`) with `CSXS\manifest.xml` inside it. Paste `%APPDATA%\Adobe\CEP\extensions` into the File Explorer address bar to check.
 
-**"irm is not recognized" or "'irm' is not recognized as an internal or external command"**
+### "irm is not recognized" or "'irm' is not recognized as an internal or external command"
 You are in Command Prompt, not PowerShell. Close it and open **PowerShell** (step 2).
 
-**"chmod is not recognized", "./install-mac.sh is not recognized", or "bash: command not found" on Windows**
+### "chmod is not recognized", "./install-mac.sh is not recognized", or "bash: command not found" on Windows
 Those are Mac commands. On Windows use only the [Windows command](#install-on-windows).
 
-**"irm: command not found" or "iex: command not found" on a Mac**
+### "irm: command not found" or "iex: command not found" on a Mac
 That is the Windows command. On a Mac use the [Mac command](#install-on-mac).
 
-**Red text about "running scripts is disabled on this system" (execution policy)**
+### Red text about "running scripts is disabled on this system" (execution policy)
 The one-line `irm ... | iex` command is not affected by this. You will only see it if you downloaded `install-win.ps1` and ran it as a file. Use the one-line command instead, or run the file with `powershell -ExecutionPolicy Bypass -File .\install-win.ps1`.
 
-**The command turned red right after pasting, or says "Unexpected token"**
+### The command turned red right after pasting, or says "Unexpected token"
 Extra characters were copied. Clear the line (press **Esc**), copy again with the copy button, and paste.
 
-**"The download from GitHub failed"**
+### "The download from GitHub failed"
 Check the internet connection and that github.com opens in your browser. Work and school networks sometimes block it: try another network (for example a phone hotspot) or ask IT.
 
-**Antivirus warning, or "files are missing after copying"**
+### Antivirus warning, or "files are missing after copying"
 Siphon is not signed by Adobe, so some antivirus tools are cautious about it. Allow it in your antivirus and run the command again. The shortcut helper (`helper\siphon-keys.ps1`) is a plain PowerShell script that registers keyboard shortcuts only while After Effects or Premiere is in front; see [helper/README.txt](helper/README.txt).
 
-**"PowerShell is locked down" or "the setting could not be saved"**
+### "PowerShell is locked down" or "the setting could not be saved"
 This is a managed (work or school) computer where IT restricts PowerShell or the registry. Ask IT to install Siphon with the manual steps under [Advanced](#advanced) below.
 
-**"winget is missing"**
+### "winget is missing"
 Siphon itself is installed; only the helper tools were skipped. Install **App Installer** from the Microsoft Store (it adds `winget`) and run the install command again, or install [ffmpeg](https://www.gyan.dev/ffmpeg/builds/) and [Node.js LTS](https://nodejs.org/) yourself.
 
-**Downloads fail with "ffmpeg not found" or YouTube errors**
+### Downloads fail with "ffmpeg not found" or YouTube errors
 Quit and reopen After Effects / Premiere Pro first: Adobe apps only see newly installed tools after a restart. If it still fails, sign out of Windows and back in (or restart the computer). To check, open a **new** PowerShell window and run `ffmpeg -version` and `node -v`; both should print a version. Missing ones can be installed with `winget install -e --id Gyan.FFmpeg` and `winget install -e --id OpenJS.NodeJS.LTS` (Mac: `brew install ffmpeg node`).
 
-**The panel opens but is blank**
+### The panel opens but is blank
 Attach Chrome DevTools: copy the repo's [`.debug`](.debug) file into the installed `com.siphon.panel` folder (ports 8088 for After Effects, 8089 for Premiere), restart the app, and open `http://localhost:8088` or `http://localhost:8089` in Chrome. Logs are in `%APPDATA%\Siphon\siphon.log` (Windows) or `~/Library/Application Support/Siphon/siphon.log` (Mac).
 
-**Something else**
+### Something else
 Copy everything in the PowerShell or Terminal window and [open an issue](https://github.com/orbitvisualsofficial-dev/siphon/issues).
 
 ---
