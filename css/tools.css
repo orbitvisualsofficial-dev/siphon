@@ -342,3 +342,65 @@ header #modeSw .seg{padding:0 10px;height:26px}
 #tools.fit .carbtns .tgo,#tools.fit .mbtns .tgo{flex:1 1 auto;width:auto;height:34px;min-height:34px}
 #tools.fit .carbtns .tbtn,#tools.fit .mbtns .tbtn{flex:none;width:auto;height:34px;min-height:34px;padding:0 14px}
 #tools.fit [data-id=graph] .gr-go{display:block;width:100%;height:34px;min-height:34px;margin:0;flex:none}
+
+/* ---- Grid tab (r5 GRID): compact cards, responsive by panel width (.dk-w2 < 400px, .dk-w1 < 250px) ---- */
+.gx-order{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(32px,auto);gap:5px;align-content:start}
+.gx-chip{min-width:0;min-height:32px;padding:3px 6px;border-radius:8px;background:var(--s2);color:var(--t2);font-size:12px;line-height:14px;text-align:center;white-space:normal;overflow:visible}
+.gx-chip:hover{color:var(--t1)}
+.gx-chip.sel{background:var(--accent);color:#fff}
+.gx-cells{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;align-content:start}
+.gx-cells .nf{min-width:0;height:auto;min-height:36px}
+.gx-cells .nf-l{white-space:normal;overflow:visible;text-overflow:clip;font-size:12px;line-height:14px}
+.gx-cells .nf.idle{opacity:.45}
+.gx-opts{display:flex;flex-direction:column;gap:8px}
+.gx-dir{display:flex;flex-direction:column;gap:4px;min-width:0}
+.gx-lab{font-size:12px;color:var(--t2)}
+.gx-dir .cp-seg{width:100%}
+.gx-tgs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
+.gx-tgs .nf{min-width:0;height:auto;min-height:36px}
+.gx-tgs .nf-l{white-space:normal;overflow:visible;font-size:12px;line-height:14px}
+.g-opt .tstatus{margin-top:6px;font-size:12px}
+.g-opt{display:flex;flex-direction:column}
+.g-opt .cp-arow{margin-top:auto;padding-top:8px}
+.g-opt .cp-add{height:36px;font-size:13px;white-space:normal}
+.dk-w2 .gx-cells{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dk-w2 .gx-order{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dk-w1 .gx-cells,.dk-w1 .gx-tgs{grid-template-columns:minmax(0,1fr)}
+.dk-w1 .gx-order{grid-template-columns:repeat(2,minmax(0,1fr))}
+
+/* r5fix TOOLS: thin one-line status strip, no Reset button, docked cards size to content */
+#tools.fit .tstrow{margin:0 0 4px;gap:0}
+#tools.fit .tstrow .tstatus,#tools.fit .tstatus{height:18px;line-height:18px;padding:0 8px;margin:0;font-size:11px;background:transparent;color:var(--t3,var(--t2))}
+#tools.fit .tstatus.bad{background:transparent;color:var(--accent)}
+.tres{display:none!important}
+
+/* round 5 fix: Grid tab. Preview card is the fill panel; the 16:9 preview is centred in it, other cards stay content-sized */
+.g-pv{display:flex;flex-direction:column}
+.g-pv .gprev2{margin:auto}
+@media (min-height:880px){.gx-chip{min-height:38px}.gx-cells .nf,.gx-tgs .nf{min-height:42px}.g-opt .cp-add{height:42px}}
+
+/* r5fix TOOLS 2: every card visible side by side (no tab groups), compact enough for 590x1010 */
+#tools.fit [data-id=proximity] .sgrid{grid-auto-rows:minmax(38px,auto);row-gap:2px}
+#tools.fit [data-id=proximity] .mbtns{padding-top:4px}
+#tools.fit [data-id=decompose] .tnote,#tools.fit [data-id=compsaver] .csv-note{display:none}
+#tools.fit [data-id=compsaver] .tbody>div{min-width:0}
+#tools.fit [data-id=compsaver] .tbody button{max-width:100%;box-sizing:border-box}
+#tools.fit [data-id=compsaver] .csv-save{display:flex;gap:6px;align-items:center;margin:0 0 6px}
+#tools.fit [data-id=compsaver] .csv-save input{display:block;flex:1 1 0;min-width:0;height:30px}
+#tools.fit [data-id=compsaver] .csv-save .tgo{flex:0 0 auto;width:auto;margin:0;padding:0 14px;height:30px;min-height:30px}
+/* r5fix TOOLS 3: the cut list is redundant with the waveform + summary, hide it so the left column fits */
+#tools.fit [data-id=silence] .sil-list{display:none!important}
+
+/* r5fix TOOLS 4: no chunky scrollbars anywhere (still scrollable): thin 4px overlay thumb, no arrow buttons */
+#app ::-webkit-scrollbar,body ::-webkit-scrollbar{width:4px;height:4px;background:transparent}
+#app ::-webkit-scrollbar-track,body ::-webkit-scrollbar-track{background:transparent}
+#app ::-webkit-scrollbar-thumb,body ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:2px}
+#app ::-webkit-scrollbar-thumb:hover,body ::-webkit-scrollbar-thumb:hover{background:rgba(255,255,255,.32)}
+#app ::-webkit-scrollbar-button,body ::-webkit-scrollbar-button{display:none;width:0;height:0}
+#app ::-webkit-scrollbar-corner,body ::-webkit-scrollbar-corner{background:transparent}
+
+/* r5fix TOOLS 4: real AE (wider fonts, ~870px tall Tools area): keep the Graph editor canvas whole, rows from clipping */
+#tools.fit [data-id=graph]{min-height:318px}
+#tools.fit [data-id=decompose] .dec-row .tog{flex:1 1 0;min-width:0;display:flex}
+#tools.fit [data-id=decompose] .dec-row .seg{flex:1 1 auto;min-width:0;padding:0 6px;font-size:12px;overflow:hidden;text-overflow:ellipsis}
+#tools.fit [data-id=bounce] .seg{padding:0 8px;font-size:12px}

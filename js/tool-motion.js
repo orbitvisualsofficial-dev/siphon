@@ -87,7 +87,7 @@
     var grid = api.h('div', 'sgrid'), sls = {};
     SPEC.forEach(function (sp) {
       var sl = api.ui.num(sp[1], sp[2], sp[3], sp[4], S[sp[0]], UNITS[sp[0]], chg(sp[0]), DEFS[sp[0]]);
-      api.ui.hint(sl.row, sp[6] + ' (arrows +-' + sp[4] + ', Shift x10; drag the label to scrub; double-click label resets)');
+      api.ui.hint(sl.row, sp[6] + ' (drag to change, double-click to type)');
       sls[sp[0]] = sl; grid.appendChild(sl.row);
     });
     body.appendChild(grid);
@@ -106,18 +106,24 @@
     body.appendChild(br);
 
     var N = 7;
+    /* hover preview over the Graph plot: the focus point sweeps across a row of layers, the radius is drawn as a ring around it */
     function proxDraw(c, W, H, now) {
       var t = now / 1000;
       var k = W / 1920, accent = css('--accent', '#0a84ff'), dim = css('--t3', '#666');
-      var fx = 960 + Math.sin(t * 1.1) * 760, sp = 1920 / (N + 1), base = 150 * k;
-      c.fillStyle = dim; c.globalAlpha = 0.5;
-      c.beginPath(); c.arc(fx * k, H * 0.5 + 40, 4, 0, 6.2832); c.fill();
+      var fx = 960 + Math.sin(t * 1.1) * 760, sp = 1920 / (N + 1), base = 150 * k, fy = H * 0.5 + 22;
+      /* radius ring + soft fill */
+      var R = S.radius * k;
+      c.globalAlpha = 0.10; c.fillStyle = accent; c.beginPath(); c.arc(fx * k, fy, R, 0, 6.2832); c.fill();
+      c.globalAlpha = 0.85; c.strokeStyle = accent; c.lineWidth = 1.5; c.setLineDash([5, 4]); c.beginPath(); c.arc(fx * k, fy, R, 0, 6.2832); c.stroke(); c.setLineDash([]);
+      c.globalAlpha = 0.9; c.fillStyle = dim; c.font = '11px sans-serif'; c.textAlign = 'center';
+      c.fillText(Math.round(S.radius) + ' px', fx * k, Math.max(12, fy - R - 6));
+      c.globalAlpha = 1; c.fillStyle = accent; c.beginPath(); c.arc(fx * k, fy, 3.5, 0, 6.2832); c.fill();
       for (var i = 1; i <= N; i++) {
         var x = i * sp, w = weight(Math.abs(x - fx), S.radius, S.pow);
         var s = (S.min + (S.max - S.min) * w) / 100;
         var al = 1 - S.op / 100 * (1 - w), sz = base * s;
-        var y = H * 0.5 + 22 - S.lift * k * w - sz / 2;
-        c.globalAlpha = clamp(al, 0, 1) * (0.55 + 0.45 * w);
+        var y = fy - S.lift * k * w;
+        c.globalAlpha = clamp(al, 0, 1) * (0.45 + 0.55 * w);
         c.fillStyle = accent;
         var r = sz * 0.28, cx = x * k - sz / 2, cy = y - sz / 2;
         c.beginPath();

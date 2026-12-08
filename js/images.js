@@ -20,7 +20,6 @@
   function toast(msg, ms) { var t = $('toast'); if (!t) return; t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.h); toast.h = setTimeout(function () { t.classList.add('hide'); }, ms || 2600); }
   function eng() { return window.SiphonImgEngine || null; }
   function logLine(level, msg) { try { if (E && E.log) E.log(level, msg); } catch (e) {} }
-  function vlog(rec) { try { if (E && E.vaultLog) E.vaultLog(rec); } catch (e) {} }
   function stamp() { try { return E && E.stamp ? E.stamp() : new Date().toISOString(); } catch (e) { return ''; } }
   function h(tag, cls, html) { var n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -447,7 +446,7 @@
       toast(ok ? 'Imported ' + baseName(p) + ' - ' + String(r).slice(3) : 'Saved to ' + p + ' but import failed: ' + String(r).replace(/^ERR\|/, ''), ok ? 3500 : 6000);
       if (done) done(ok);
       setTimeout(function () {
-        var rec = '- OK ' + stamp() + ' | Images | ' + label + ' | `' + p + '`'; logLine(ok ? 'OK' : 'ERR', 'import ' + p + ' => ' + r + ' (' + (Date.now() - t0) + ' ms)'); if (ok) vlog(rec);
+        logLine(ok ? 'OK' : 'ERR', 'import ' + p + ' => ' + r + ' (' + (Date.now() - t0) + ' ms)');
       }, 0);
     });
   }
@@ -475,7 +474,7 @@
     if (proj[it.id]) { try { if (fs.existsSync(proj[it.id])) return after(proj[it.id]); } catch (e) {} }
     projectDir(function (dir) {
       saveTo(it, dir).then(function (p) { proj[it.id] = p; after(p, dir); })
-        .catch(function (e) { t.classList.remove('busy'); if (done) done(false); toast('Download failed: ' + ((e && e.message) || e), 5000); logLine('ERR', 'image download: ' + ((e && e.message) || e)); vlog('- FAIL ' + stamp() + ' | Images | ' + (it.full || '') + ' | ' + ((e && e.message) || e)); });
+        .catch(function (e) { t.classList.remove('busy'); if (done) done(false); toast('Download failed: ' + ((e && e.message) || e), 5000); logLine('ERR', 'image download: ' + ((e && e.message) || e)); });
     });
   }
 

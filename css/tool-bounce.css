@@ -15,3 +15,11 @@
 .brng:active::-webkit-slider-thumb{transform:scale(1.25)}
 .brng:focus{outline:none}
 
+/* r5b: 2x2 grid like Carousel/Proximity; the mode toggle is one cell */
+.bgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:2px}
+.bgrid .bcell{display:flex;height:32px;margin:0;padding:2px;gap:2px;border-radius:8px;background:var(--s2);min-width:0}
+#tools .bgrid .bcell .seg{flex:1 1 auto;min-width:0;height:auto;padding:0 2px;font-size:11.5px;letter-spacing:-.1px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools .bgrid .bcell .seg:first-child{flex:1.35 1 0}
+#tools .bgrid .bcell .seg:last-child{flex:1 1 0}
+#tools .bgrid .bcell .seg.on{background:var(--s3);color:var(--accent)}
+.bgrid~.tgo{margin-top:8px;width:100%}

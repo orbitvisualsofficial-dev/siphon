@@ -6,8 +6,8 @@
      SiphonKeys.bind(id, 'Ctrl+Alt+Space', {down, up}[, {overlay:'wheel'|'fx', mode:'hold'|'press'}])   ids 'wheel' and 'fx' get their overlay automatically
      SiphonKeys.unbind(id)
      SiphonKeys.captureButton(buttonEl, store[, {id, empty}])   click, press a shortcut; store.get()/set() hold a string 'Ctrl+K' or an object {combo:'Ctrl+K'}
-     SiphonKeys.send(obj)       {type:'wheel', slices:[{id,label,icon}]}  |  {type:'fx', query, items:[{name,kind,match,path,cat,key,fav,rank}]}
-     SiphonKeys.onEvent(fn)     fn('wheel:null') | fn('wheel:cancel') | fn('fx:open') | fn('fx:query|text') | fn('fx:apply|name|kind|key') | fn('fx:close') | fn('key:<id>|down')
+     SiphonKeys.send(obj)       {type:'wheel', slices:[{id,label,icon[,leaves:[{id,label,icon}],layout,act]}]}  |  {type:'fx', query, items:[{name,kind,match,path,cat,key,fav,rank}]}
+     SiphonKeys.onEvent(fn)     fn('wheel:null') | fn('wheel:align:left') | fn('wheel:cancel') | fn('fx:open') | fn('fx:query|text') | fn('fx:apply|name|kind|key') | fn('fx:close') | fn('key:<id>|down')
      SiphonKeys.setEnabled(bool) / enabled() / status() / onStatus(fn) / refreshTheme() / display(combo)
    Mouse side buttons: combos 'XButton1' (back) and 'XButton2' (forward), also 'Ctrl+XButton1'. The helper polls those two button states
    (no hook) while AE/Premiere is in front, so the click itself still reaches the app.
@@ -103,7 +103,7 @@
     var c = parseCombo(combo);
     if (!c || !c.mouse) return String(combo || '');
     var pre = String(combo).slice(0, String(combo).lastIndexOf(c.key));
-    return pre + (c.mouse === 1 ? 'Mouse side button 1 (back)' : 'Mouse side button 2 (forward)');
+    return pre + (c.mouse === 1 ? 'Mouse 4' : 'Mouse 5');
   }
 
   /* ---------- helper process ---------- */
@@ -269,8 +269,16 @@
       return write({ type: 'fxresults', items: out });
     }
     if (obj.type === 'wheel') {
-      var sl = [], s;
-      for (i = 0; i < (obj.slices || []).length; i++) { s = obj.slices[i]; sl.push({ id: s.id, label: s.label || s.id, icon: s.icon || s.id }); }
+      var sl = [], s, lv, k, o;
+      for (i = 0; i < (obj.slices || []).length; i++) {
+        s = obj.slices[i]; o = { id: s.id, label: s.label || s.id, icon: s.icon || s.id };
+        if (s.leaves && s.leaves.length) {  /* second ring: leaves [{id,label,icon}], layout 'ring'|'grid', act = releasing on the slice itself runs it */
+          lv = [];
+          for (k = 0; k < s.leaves.length; k++) lv.push({ id: s.leaves[k].id, label: s.leaves[k].label || s.leaves[k].id, icon: s.leaves[k].icon || s.leaves[k].id });
+          o.leaves = lv; o.layout = s.layout || 'ring'; if (s.act) o.act = true;
+        }
+        sl.push(o);
+      }
       lastWheel = { type: 'wheel', slices: sl };
       return write(lastWheel);
     }

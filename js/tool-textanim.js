@@ -115,6 +115,75 @@
   };
   Preview.prototype.stop = function () { if (this.raf) { window.cancelAnimationFrame(this.raf); this.raf = 0; } };
 
+  /* Card drag-reorder shared by the Captions and Text tabs (same code in both files; first one loaded defines it).
+     Drag a card by its header (not its buttons) between .cp-left / .cp-right. Order saved in localStorage siphon.cardorder.<key>. */
+  if (!window.SiphonCardDrag) window.SiphonCardDrag = (function () {
+    function cid(card) { var a = (card.className || '').split(/\s+/), i; for (i = 0; i < a.length; i++) if (a[i] && a[i] !== 'cp-card') return a[i]; return ''; }
+    function cols(root) { return [root.querySelector('.cp-left'), root.querySelector('.cp-right')]; }
+    function save(root, key) {
+      var o = {}, cs = cols(root), i, k, ch;
+      for (i = 0; i < 2; i++) { if (!cs[i]) continue; o[i] = []; ch = cs[i].children; for (k = 0; k < ch.length; k++) if (ch[k].classList.contains('cp-card')) o[i].push(cid(ch[k])); }
+      try { window.localStorage.setItem('siphon.cardorder.' + key, JSON.stringify(o)); } catch (e) { }
+    }
+    function apply(root, key) {
+      var o = null, cs = cols(root), all = {}, i, k, j, ch;
+      try { o = JSON.parse(window.localStorage.getItem('siphon.cardorder.' + key) || 'null'); } catch (e) { o = null; }
+      if (!o) return;
+      for (i = 0; i < 2; i++) { if (!cs[i]) continue; ch = cs[i].children; for (k = 0; k < ch.length; k++) all[cid(ch[k])] = ch[k]; }
+      for (i = 0; i < 2; i++) {
+        if (!cs[i] || !o[i]) continue;
+        for (j = 0; j < o[i].length; j++) if (all[o[i][j]]) { cs[i].appendChild(all[o[i][j]]); delete all[o[i][j]]; }
+      }
+    }
+    function setup(root, key) {
+      var cs = cols(root); if (!cs[0] || !cs[1]) return;
+      apply(root, key);
+      var cards = root.querySelectorAll('.cp-card'), n;
+      for (n = 0; n < cards.length; n++) (function (card) {
+        var hd = card.querySelector('.cp-hd'); if (!hd) return;
+        hd.style.cursor = 'grab'; hd.style.touchAction = 'none'; hd.title = hd.title || 'Drag to move this card';
+        hd.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== 0 || window.innerWidth < 640 || (ev.target.closest && ev.target.closest('button,input,select,textarea,.tog,.seg,.nf'))) return;
+          var sx = ev.clientX, sy = ev.clientY, on = false, ph = document.createElement('div'), r0 = card.getBoundingClientRect();
+          ph.className = 'cp-dropph';
+          try { hd.setPointerCapture(ev.pointerId); } catch (e) { }
+          function mv(e) {
+            var dx = e.clientX - sx, dy = e.clientY - sy, k, cont = null, kids = [], ref = null, r, i, d, bd = 1e9;
+            if (!on) {
+              if (Math.abs(dx) + Math.abs(dy) < 6) return;
+              on = true; ph.style.height = Math.max(44, r0.height) + 'px';
+              card.parentNode.insertBefore(ph, card);
+              card.style.cssText += ';position:fixed;z-index:50;pointer-events:none;opacity:.88;box-shadow:0 8px 24px rgba(0,0,0,.5);width:' + r0.width + 'px;height:' + r0.height + 'px;left:' + r0.left + 'px;top:' + r0.top + 'px;margin:0';
+              document.body.classList.add('tl-dragging');
+            }
+            card.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            for (i = 0; i < 2; i++) {
+              r = cs[i].getBoundingClientRect();
+              if (e.clientX >= r.left && e.clientX <= r.right) { cont = cs[i]; break; }
+              d = Math.abs((r.left + r.right) / 2 - e.clientX); if (d < bd) { bd = d; cont = cs[i]; }
+            }
+            for (k = 0; k < cont.children.length; k++) if (cont.children[k] !== card && cont.children[k] !== ph && cont.children[k].classList.contains('cp-card')) kids.push(cont.children[k]);
+            for (k = 0; k < kids.length; k++) { r = kids[k].getBoundingClientRect(); if (e.clientY < (r.top + r.bottom) / 2) { ref = kids[k]; break; } }
+            if (ref) { if (ph.nextSibling !== ref || ph.parentNode !== cont) cont.insertBefore(ph, ref); }
+            else if (ph.parentNode !== cont || ph.nextSibling !== null) cont.appendChild(ph);
+          }
+          function up() {
+            hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up);
+            if (!on) return;
+            card.style.position = ''; card.style.zIndex = ''; card.style.pointerEvents = ''; card.style.opacity = ''; card.style.boxShadow = '';
+            card.style.width = ''; card.style.height = ''; card.style.left = ''; card.style.top = ''; card.style.margin = ''; card.style.transform = '';
+            document.body.classList.remove('tl-dragging');
+            if (ph.parentNode) { ph.parentNode.insertBefore(card, ph); ph.parentNode.removeChild(ph); }
+            save(root, key);
+            try { window.dispatchEvent(new Event('resize')); } catch (e) { }
+          }
+          hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+        });
+      })(cards[n]);
+    }
+    return { setup: setup };
+  })();
+
   function mount(root) {
     var T = window.SiphonTools, api = T && T.api;
     if (!api) { root.textContent = 'Siphon toolkit did not load.'; return; }
@@ -132,38 +201,207 @@
 
     /* Preview */
     var pc = card('ta-pv', 'Preview'); left.appendChild(pc.el);
-    var note = h('span', 'cp-pvnote', ''), replay = h('button', 'cp-hb', 'Replay'); replay.type = 'button';
-    pc.head.appendChild(note); pc.head.appendChild(replay);
+    var note = h('span', 'cp-pvnote', '');
+    pc.head.appendChild(note);
     var frame = h('div', 'ta-frame'), stage = h('div', 'ta-stage'); frame.appendChild(stage); pc.el.appendChild(frame);
     var pv = new Preview(stage);
     function cur() { return { unit: S.unit, dur: S.dur, stagger: S.stagger, ease: S.ease, blur: S.blur, scale: S.scale, drift: S.drift, track: S.track, sheen: S.sheen, rot: S.rot, skew: S.skew, pop: S.pop }; }
-    function find(id) { var i; for (i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i]; return null; }
+    /* user presets: localStorage siphon.text.presets = [{id,name,unit,mode,dur,stagger,ease,blur,scale,drift,rot,skew,pop,track,sheen}] */
+    var LSKEY = 'siphon.text.presets', FIELDS = ['unit', 'mode', 'dur', 'stagger', 'ease', 'blur', 'scale', 'drift', 'rot', 'skew', 'pop', 'track', 'sheen'];
+    function loadUser() {
+      var a = [];
+      try { a = JSON.parse(window.localStorage.getItem(LSKEY) || '[]'); } catch (e) { a = []; }
+      return (a && a.length !== undefined) ? a : [];
+    }
+    function saveUser() { try { window.localStorage.setItem(LSKEY, JSON.stringify(USER)); } catch (e) { } }
+    var USER = loadUser();
+    function findUser(id) { var i; for (i = 0; i < USER.length; i++) if (('u:' + USER[i].id) === id) return USER[i]; return null; }
+    function find(id) { var i; for (i = 0; i < PRESETS.length; i++) if (PRESETS[i].id === id) return PRESETS[i]; return findUser(id); }
     function label() {
       var p = find(S.preset), u = S.unit === 'char' ? 'character' : S.unit;
       note.textContent = (p ? p.name : 'Custom') + ' · by ' + u + ' · ' + S.dur + 's';
     }
     function refresh() { pv.set(cur(), S.mode); pv.start(); label(); }
-    replay.onclick = function () { pv.start(); };
+    frame.title = 'Click to replay'; frame.onclick = function () { pv.start(); };
 
     var inputs = {}, chips = {};
 
     /* Presets (chips) */
     var prc = card('ta-pr', 'Presets'); left.appendChild(prc.el);
+    var saveBtn = h('button', 'cp-hb ta-savebtn', 'Save'); saveBtn.type = 'button'; saveBtn.title = 'Save the current Split, Apply and all control values as a preset';
+    prc.head.appendChild(saveBtn);
+    var namebar = h('div', 'ta-namebar'); namebar.style.display = 'none'; prc.el.appendChild(namebar);
     var grid = h('div', 'ta-grid'); prc.el.appendChild(grid);
     function pick(p) {
-      S.preset = p.id; S.unit = p.unit; S.dur = p.dur; S.stagger = p.stagger; S.ease = p.ease; S.blur = p.blur;
+      S.preset = p.chipId || p.id; S.unit = p.unit; S.dur = p.dur; S.stagger = p.stagger; S.ease = p.ease; S.blur = p.blur;
       S.scale = p.scale; S.drift = p.drift; S.track = p.track; S.sheen = p.sheen; S.rot = p.rot || 0; S.skew = p.skew || 0; S.pop = p.pop || 0;
+      if (p.mode) S.mode = p.mode;
       save(); sync(); refresh();
     }
-    PRESETS.forEach(function (p) {
-      var c = h('button', 'ta-chip', p.name); c.type = 'button'; c.title = p.name;
-      c.onclick = function () { pick(p); };
+    function mkChip(p, user) {
+      var c = h('button', 'ta-chip' + (user ? ' ta-user' : ''), p.name); c.type = 'button'; c.title = user ? p.name + ' (right-click or long press: Rename, Delete)' : p.name;
+      c.onclick = function () { if (c.suppress) { c.suppress = false; return; } pick(p); };
       c.onmouseenter = function () {
-        pv.set({ unit: p.unit, dur: p.dur, stagger: p.stagger, ease: p.ease, blur: p.blur, scale: p.scale, drift: p.drift, track: p.track, sheen: p.sheen, rot: p.rot || 0, skew: p.skew || 0, pop: p.pop || 0 }, S.mode); pv.start();
+        pv.set({ unit: p.unit, dur: p.dur, stagger: p.stagger, ease: p.ease, blur: p.blur, scale: p.scale, drift: p.drift, track: p.track, sheen: p.sheen, rot: p.rot || 0, skew: p.skew || 0, pop: p.pop || 0 }, p.mode || S.mode); pv.start();
       };
       c.onmouseleave = function () { refresh(); };
-      chips[p.id] = c; grid.appendChild(c);
-    });
+      return c;
+    }
+    PRESETS.forEach(function (p) { var c = mkChip(p, false); c.setAttribute('data-k', p.id); chipDrag(c); chips[p.id] = c; grid.appendChild(c); });
+
+    /* user chips: rebuilt after every change */
+    function renderUser() {
+      var key, i, c, els = grid.querySelectorAll('.ta-user');
+      for (i = els.length - 1; i >= 0; i--) grid.removeChild(els[i]);
+      for (key in chips) if (chips.hasOwnProperty(key) && key.indexOf('u:') === 0) delete chips[key];
+      USER.forEach(function (u) {
+        var rec = {}, f; for (f in u) if (u.hasOwnProperty(f)) rec[f] = u[f];
+        rec.chipId = 'u:' + u.id;
+        c = mkChip(rec, true);
+        c.oncontextmenu = function (ev) { ev.preventDefault(); openMenu(u, c); return false; };
+        c.setAttribute('data-k', 'u:' + u.id);
+        var x = h('span', 'ta-x', '\u00d7'); x.title = 'Delete preset';
+        x.onpointerdown = function (ev) { ev.stopPropagation(); };
+        x.onclick = function (ev) { ev.stopPropagation(); ev.preventDefault(); askDelete(u); };
+        c.appendChild(x);
+        chipDrag(c, u);
+        chips['u:' + u.id] = c; grid.appendChild(c);
+      });
+      applyChipOrder();
+      for (key in chips) if (chips.hasOwnProperty(key)) chips[key].classList.toggle('sel', key === S.preset);
+    }
+
+    /* chip order (all chips, built-in and user): drag any chip anywhere; saved in localStorage siphon.text.chiporder */
+    var ORDKEY = 'siphon.text.chiporder';
+    function applyChipOrder() {
+      var o = [], i, c, seen = {};
+      try { o = JSON.parse(window.localStorage.getItem(ORDKEY) || '[]'); } catch (e) { o = []; }
+      for (i = 0; i < o.length; i++) { c = chips[o[i]]; if (c && !seen[o[i]]) { grid.appendChild(c); seen[o[i]] = 1; } }
+      for (i in chips) if (chips.hasOwnProperty(i) && !seen[i]) grid.appendChild(chips[i]);
+    }
+    function saveChipOrder() {
+      var o = [], ch = grid.children, i;
+      for (i = 0; i < ch.length; i++) if (ch[i].getAttribute('data-k')) o.push(ch[i].getAttribute('data-k'));
+      try { window.localStorage.setItem(ORDKEY, JSON.stringify(o)); } catch (e) { }
+    }
+    function chipDrag(c, u) {
+      c.style.touchAction = 'none';
+      c.addEventListener('pointerdown', function (ev) {
+        if (ev.button !== 0) return;
+        var sx = ev.clientX, sy = ev.clientY, on = false, ph = document.createElement('div'), r0 = c.getBoundingClientRect(), lp = 0;
+        ph.className = 'ta-ph';
+        try { c.setPointerCapture(ev.pointerId); } catch (e) { }
+        if (u) lp = setTimeout(function () { lp = 0; c.suppress = true; sx = 1e9; openMenu(u, c); }, 600);
+        function mv(e) {
+          var dx = e.clientX - sx, dy = e.clientY - sy, t, r, before;
+          if (!on) {
+            if (Math.abs(dx) + Math.abs(dy) < 6) return;
+            if (lp) { clearTimeout(lp); lp = 0; }
+            on = true; c.suppress = true;
+            grid.insertBefore(ph, c);
+            c.style.cssText += ';position:fixed;z-index:50;pointer-events:none;opacity:.85;box-shadow:0 6px 18px rgba(0,0,0,.5);width:' + r0.width + 'px;height:' + r0.height + 'px;left:' + r0.left + 'px;top:' + r0.top + 'px';
+            document.body.classList.add('tl-dragging');
+          }
+          c.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+          t = document.elementFromPoint(e.clientX, e.clientY);
+          t = t && t.closest ? t.closest('.ta-chip,.ta-ph') : null;
+          if (!t || t === ph || t.parentNode !== grid) return;
+          r = t.getBoundingClientRect(); before = e.clientX < (r.left + r.right) / 2;
+          grid.insertBefore(ph, before ? t : t.nextSibling);
+        }
+        function up() {
+          c.removeEventListener('pointermove', mv); c.removeEventListener('pointerup', up); c.removeEventListener('pointercancel', up);
+          if (lp) { clearTimeout(lp); lp = 0; }
+          if (!on) return;
+          c.style.position = ''; c.style.zIndex = ''; c.style.pointerEvents = ''; c.style.opacity = ''; c.style.boxShadow = '';
+          c.style.width = ''; c.style.height = ''; c.style.left = ''; c.style.top = ''; c.style.transform = '';
+          document.body.classList.remove('tl-dragging');
+          if (ph.parentNode) { grid.insertBefore(c, ph); grid.removeChild(ph); }
+          saveChipOrder();
+          setTimeout(function () { c.suppress = false; }, 0);
+        }
+        c.addEventListener('pointermove', mv); c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+      });
+    }
+
+    /* inline bar: save / rename / overwrite confirm / delete confirm. No alert(). */
+    function closeBar() { namebar.style.display = 'none'; namebar.innerHTML = ''; }
+    function barMsg(txt) { var m = h('span', 'ta-barmsg', txt); return m; }
+    function nameIndex(name, skipId) {
+      var i, n = name.toLowerCase();
+      for (i = 0; i < USER.length; i++) if (USER[i].id !== skipId && USER[i].name.toLowerCase() === n) return i;
+      return -1;
+    }
+    function openNameBar(mode, target) {
+      closeBar(); namebar.style.display = 'flex';
+      var inp = h('input', 'ta-nameinp'); inp.type = 'text'; inp.maxLength = 40; inp.placeholder = 'Preset name';
+      if (mode === 'rename') inp.value = target.name;
+      var ok = h('button', 'primary ta-barbtn', mode === 'rename' ? 'Rename' : 'Save'); ok.type = 'button';
+      var no = h('button', 'ta-barbtn', 'Cancel'); no.type = 'button';
+      namebar.appendChild(inp); namebar.appendChild(ok); namebar.appendChild(no);
+      no.onclick = closeBar;
+      function commit(name, idx) {
+        var rec, f;
+        if (mode === 'rename') { target.name = name; }
+        else {
+          rec = { id: (idx >= 0 ? USER[idx].id : String(+new Date()) + Math.floor(Math.random() * 1000)), name: name };
+          for (f = 0; f < FIELDS.length; f++) rec[FIELDS[f]] = S[FIELDS[f]];
+          if (idx >= 0) USER[idx] = rec; else USER.push(rec);
+          S.preset = 'u:' + rec.id; save();
+        }
+        saveUser(); closeBar(); renderUser(); refresh();
+      }
+      function attempt() {
+        var name = (inp.value || '').replace(/^\s+|\s+$/g, ''), idx;
+        if (!name) { inp.focus(); return; }
+        idx = nameIndex(name, mode === 'rename' ? target.id : null);
+        if (idx < 0) { commit(name, -1); return; }
+        /* collision: inline overwrite confirmation */
+        namebar.innerHTML = '';
+        var y = h('button', 'primary ta-barbtn', 'Overwrite'); y.type = 'button';
+        var n = h('button', 'ta-barbtn', 'Back'); n.type = 'button';
+        namebar.appendChild(barMsg('"' + USER[idx].name + '" exists. Overwrite?')); namebar.appendChild(y); namebar.appendChild(n);
+        y.onclick = function () {
+          if (mode === 'rename') { USER.splice(idx, 1); target.name = name; saveUser(); closeBar(); renderUser(); refresh(); }
+          else commit(name, idx);
+        };
+        n.onclick = function () { openNameBar(mode, target); };
+      }
+      ok.onclick = attempt;
+      inp.onkeydown = function (e) { if (e.keyCode === 13) attempt(); else if (e.keyCode === 27) closeBar(); };
+      inp.focus();
+    }
+    saveBtn.onclick = function () { if (namebar.style.display !== 'none') closeBar(); else openNameBar('save', null); };
+
+    /* right-click / long-press menu: Rename, Delete (Delete asks inline) */
+    var menu = null;
+    function closeMenu() { if (menu && menu.parentNode) menu.parentNode.removeChild(menu); menu = null; }
+    function openMenu(u, chip) {
+      closeMenu();
+      menu = h('div', 'ta-menu');
+      var ren = h('button', '', 'Rename'), del = h('button', 'ta-del', 'Delete');
+      ren.type = 'button'; del.type = 'button';
+      menu.appendChild(ren); menu.appendChild(del);
+      prc.el.style.position = 'relative'; prc.el.appendChild(menu);
+      var cr = chip.getBoundingClientRect(), pr = prc.el.getBoundingClientRect();
+      menu.style.left = Math.max(4, Math.min(cr.left - pr.left, pr.width - 110)) + 'px';
+      menu.style.top = (cr.bottom - pr.top + 2) + 'px';
+      ren.onclick = function () { closeMenu(); openNameBar('rename', u); };
+      del.onclick = function () { closeMenu(); askDelete(u); };
+    }
+    function askDelete(u) {
+      closeBar(); namebar.style.display = 'flex';
+      var y = h('button', 'primary ta-barbtn', 'Delete'), n = h('button', 'ta-barbtn', 'Cancel');
+      y.type = 'button'; n.type = 'button';
+      namebar.appendChild(barMsg('Delete "' + u.name + '"?')); namebar.appendChild(y); namebar.appendChild(n);
+      n.onclick = closeBar;
+      y.onclick = function () {
+        var i; for (i = 0; i < USER.length; i++) if (USER[i] === u) { USER.splice(i, 1); break; }
+        if (S.preset === 'u:' + u.id) { S.preset = ''; save(); }
+        saveUser(); closeBar(); renderUser(); saveChipOrder(); refresh();
+      };
+    }
+    document.addEventListener('mousedown', function (e) { if (menu && !menu.contains(e.target)) closeMenu(); }, true);
 
     /* Controls */
     var cc = card('ta-ctl', 'Controls'); right.appendChild(cc.el);
@@ -181,16 +419,16 @@
     }
     seg('Split', 'unit', [['char', 'Character'], ['word', 'Word'], ['line', 'Line']]);
     seg('Apply', 'mode', [['in', 'In'], ['out', 'Out'], ['both', 'Both']]);
-    nf('Duration', 'dur', 0.2, 3, 0.1, 'Seconds');
+    nf('Dur', 'dur', 0.2, 3, 0.1, 'Seconds');
     nf('Stagger', 'stagger', 0, 100, 5, 'Percent');
-    nf('Easing', 'ease', 0, 100, 5, 'Percent');
+    nf('Ease', 'ease', 0, 100, 5, 'Percent');
     nf('Blur', 'blur', 0, 80, 1);
     nf('Scale', 'scale', 50, 200, 1, 'Percent');
     nf('Drift', 'drift', -120, 120, 1, 'Pixels');
     nf('Rotate', 'rot', -180, 180, 5, 'Degrees');
     nf('Skew', 'skew', -60, 60, 1, 'Degrees');
     nf('Pop', 'pop', 0, 140, 1, 'Percent');
-    nf('Tracking', 'track', -100, 200, 5);
+    nf('Track', 'track', -100, 200, 5);
     nf('Glint', 'sheen', 0, 100, 5, 'Percent');
 
     function sync() {
@@ -220,7 +458,8 @@
     rm.onclick = function () { exec(rm, true); };
     api.onHost(function (hst) { if (hst === 'PPRO') setStatus('Text animations work in After Effects only.', false); });
 
-    sync(); refresh();
+    renderUser(); sync(); refresh();
+    try { if (window.SiphonDock) window.SiphonDock.mount(root, 'text2', { fill: 'ta-pv', spec: { d: 'h', r: [1, 1.3], c: [{ d: 'v', r: [0.28, 0.72], c: ['ta-pv', 'ta-pr'] }, 'ta-ctl'] }, narrowSpec: { d: 'v', r: [0.17, 0.35, 0.48], c: ['ta-pv', 'ta-pr', 'ta-ctl'] } }); else window.SiphonCardDrag.setup(root, 'text'); } catch (e) { }
   }
 
   window.SiphonTextTab = { mount: mount, Preview: Preview };

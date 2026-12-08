@@ -134,7 +134,7 @@
         else { note.textContent = easy ? 'Select keyframes, then drag a handle. It applies when you let go.' : 'Select keyframes, then press Apply.'; go.textContent = 'Apply'; }
       }
 
-      /* ---------- readout handlers + header icons (Copy, Paste, Reverse) ---------- */
+      /* ---------- readout handlers + header icons (Reverse) ---------- */
       function parseCurve(s) {
         var m = String(s || '').match(/-?\d*\.?\d+(?:e-?\d+)?/gi);
         if (!m || m.length < 4) return null;
@@ -145,24 +145,7 @@
       }
       function setCurve(v) { cur = v.slice(); render(true); play(); }
       css.onchange = function () { var v = parseCurve(css.value); if (v) setCurve(v); else { api.toast('Not a valid curve', 3000); render(); } };
-      function copyText(t) {
-        try { if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(t).then(function () { api.toast('Copied'); }, fb); return; } } catch (e) {}
-        fb();
-        function fb() { css.select(); try { document.execCommand('copy'); api.toast('Copied'); } catch (e) { api.toast('Press Ctrl+C', 3000); } }
-      }
-      css.onchange = function () { var v = parseCurve(css.value); if (v) setCurve(v); else { api.toast('Not a valid curve', 3000); render(); } };
-      function doPaste() {
-        function bad() { css.focus(); css.select(); api.toast('Paste into the curve box', 3000); }
-        try {
-          if (navigator.clipboard && navigator.clipboard.readText) {
-            navigator.clipboard.readText().then(function (t) { var v = parseCurve(t); if (v) { setCurve(v); } else bad(); }, bad); return;
-          }
-        } catch (e) {}
-        bad();
-      }
       if (api.head) {
-        api.head.appendChild(api.ui.iconBtn('<rect x="8" y="8" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h8"/>', 'Copy curve', function () { copyText('cubic-bezier(' + cur.map(r3).join(', ') + ')'); }));
-        api.head.appendChild(api.ui.iconBtn('<rect x="6" y="5" width="12" height="15" rx="2"/><path d="M9 5V4h6v1M9 12h6M9 16h4"/>', 'Paste curve', doPaste));
         api.head.appendChild(api.ui.iconBtn('<path d="M7 7h11l-3-3M17 17H6l3 3"/>', 'Reverse curve', function () { setCurve([r3(1 - cur[2]), r3(1 - cur[3]), r3(1 - cur[0]), r3(1 - cur[1])]); }));
       }
 
@@ -186,10 +169,19 @@
           ev.preventDefault();
           try { handle.setPointerCapture(ev.pointerId); } catch (e) {}
           handle.classList.add('on');
+          var offY = 0, locked = false, lockY = 0;
+          function rawY(e) { var r = sv.getBoundingClientRect(); return 1 - ((e.clientY - r.top) / r.height * H - PADY) / UH; }
           function mv(e) {
-            var r = sv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
+            var r = sv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * W;
             cur[ix] = r3(clamp((px - PADX) / UW, 0, 1));
-            cur[ix + 1] = r3(clamp(1 - (py - PADY) / UH, YLO, YHI));
+            /* Shift: snap the handle to 0 degrees (its y equals its anchor's y: 0 for handle 1, 1 for handle 2). Releasing Shift resumes from the locked y without a jump. */
+            if (e.shiftKey) {
+              if (!locked) { locked = true; lockY = (ix === 0) ? 0 : 1; }
+              cur[ix + 1] = lockY;
+            } else {
+              if (locked) { locked = false; offY = lockY - rawY(e); }
+              cur[ix + 1] = r3(clamp(rawY(e) + offY, YLO, YHI));
+            }
             render(false);
           }
           function up() {

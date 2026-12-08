@@ -1,0 +1,74 @@
+/* Tools tab polish (Dec 8): content-sized cards with one page scroll, thin scrub sliders (3 per row), header icons on hover,
+   slim Comp saver, short comp line. Loaded last; scoped to #tools.fit. Theme variables only, no shadows. */
+
+/* ---- cards size to their content; the Graph card takes the spare height; the tab scrolls as one page when it is taller than the panel ---- */
+#tools.fit .tdock.dk-cmode{overflow-y:auto;overflow-x:hidden}
+#tools.fit .dk-root.dk-content{position:relative;left:auto;top:auto;right:auto;bottom:auto;min-height:100%;height:auto}
+#tools.fit .dk-content.dk-split,#tools.fit .dk-content .dk-split{height:auto}
+#tools.fit .dk-content.dk-h,#tools.fit .dk-content .dk-h{align-items:stretch}
+#tools.fit .dk-content .dk-node,#tools.fit .dk-content.dk-split>.dk-node,#tools.fit .dk-content .dk-split>.dk-node{overflow:visible}
+#tools.fit .dk-content .dk-leaf{height:auto}
+#tools.fit .dk-content .dk-body{flex:1 0 auto;min-height:auto}
+#tools.fit .dk-content .dk-body>.tcard{flex:1 0 auto;min-height:auto}
+#tools.fit .dk-content .tbody,#tools.fit .tdock.dk-cmode .tbody{overflow:visible}
+#tools.fit .dk-content .dk-gap{flex:none;height:8px}
+#tools.fit .dk-content .dk-v>.dk-fill{min-height:0}
+#tools.fit [data-id=graph]{min-height:0}
+#tools.fit [data-id=graph] .gr-wrap{min-height:200px}
+
+/* ---- header icons (reset, reverse, rescan) only while the pointer is over the card ---- */
+#tools.fit .tcard .tact .ib{opacity:0;transition:opacity 120ms,background-color 120ms,color 120ms}
+#tools.fit .tcard:hover .tact .ib,#tools.fit .tcard:focus-within .tact .ib{opacity:1}
+
+/* ---- comp line: just the name, faded (full line in the tooltip) ---- */
+#tools.fit .tstatus.tname{color:var(--t3);opacity:.85}
+
+/* ---- thin scrub sliders: label left, value right, 2px track underneath (drag anywhere, press the track to jump, double-click to type) ---- */
+.nf-t{display:none}
+#tools.fit .nf:not(.cc){display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"l l" "t v";align-items:center;column-gap:8px;row-gap:1px;
+  height:auto;min-height:0;padding:3px 0 0;background:none;border-radius:4px;filter:none;box-shadow:none;cursor:ew-resize;flex-direction:initial}
+#tools.fit .nf:not(.cc):hover{filter:none}
+#tools.fit .nf:not(.cc) .nf-l{grid-area:l;font-size:12px;line-height:16px;color:var(--t2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tools.fit .nf:not(.cc):hover .nf-l,#tools.fit .nf.scrub .nf-l,#tools.fit .nf:focus-visible .nf-l{color:var(--t1)}
+#tools.fit .nf:not(.cc) .nf-v{grid-area:v;font-size:12.5px;line-height:16px;font-weight:600;color:var(--accent)}
+#tools.fit .nf:not(.cc) .nf-u{display:none}
+#tools.fit .nf:not(.cc) .nf-i{grid-area:v;width:52px;height:18px;padding:0 4px;font-size:12.5px;border-radius:4px}
+#tools.fit .nf:not(.cc) .nf-t{grid-area:t;display:block;position:relative;height:10px;cursor:pointer}
+#tools.fit .nf-t:before{content:"";position:absolute;left:0;right:0;top:4px;height:2px;border-radius:1px;background:var(--s3);transition:height 100ms,top 100ms}
+#tools.fit .nf-t i{position:absolute;left:0;top:4px;height:2px;width:var(--p,0%);border-radius:1px;background:var(--accent);transition:height 100ms,top 100ms}
+#tools.fit .nf-t i:after{content:"";position:absolute;right:-4px;top:-3px;width:8px;height:8px;border-radius:50%;background:var(--t1);opacity:0;transition:opacity 100ms}
+#tools.fit .nf:hover .nf-t:before,#tools.fit .nf:hover .nf-t i,#tools.fit .nf.scrub .nf-t:before,#tools.fit .nf.scrub .nf-t i{top:3.5px;height:3px}
+#tools.fit .nf:hover .nf-t i:after,#tools.fit .nf.scrub .nf-t i:after,#tools.fit .nf:focus-visible .nf-t i:after{opacity:1}
+#tools.fit .nf:not(.cc):focus-visible{outline:none}
+
+/* three per row (two in a very narrow card) */
+#tools.fit .nfgrid,#tools.fit [data-id=proximity] .sgrid,#tools.fit .sil-ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:auto;column-gap:12px;row-gap:8px;flex:none;align-content:start;margin:0;overflow:visible}
+#tools.fit .dk-w1 .nfgrid,#tools.fit .dk-w1 [data-id=proximity] .sgrid,#tools.fit .dk-w1 .sil-ctl{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tools.fit .sil-ctl{margin-top:2px}
+
+/* ---- Bounce: full-width Overshoot | Wall toggle on top ---- */
+#tools.fit [data-id=bounce] .bseg{display:flex;flex:none;height:auto;margin:0;padding:2px;gap:2px;border-radius:8px;background:var(--s2)}
+#tools.fit [data-id=bounce] .bseg .seg{flex:1 1 0;min-width:0;height:24px;padding:0 6px;font-size:12px;border-radius:6px;white-space:nowrap;overflow:visible;text-overflow:clip}
+#tools.fit [data-id=bounce] .bseg .seg.on{background:var(--s3);color:var(--accent)}
+#tools.fit [data-id=bounce] .bgrid{margin-top:2px}
+#tools.fit [data-id=bounce] .tbody>div>.tgo{margin-top:4px}
+
+/* ---- Cut silence: tighter spacing, result wraps instead of clipping ---- */
+#tools.fit [data-id=silence] .tog{margin-top:6px!important}
+#tools.fit [data-id=silence] .sil-row{margin-top:2px}
+#tools.fit [data-id=silence] .sil-sum{margin-top:6px;white-space:normal;font-size:12px;line-height:16px;color:var(--t2)}
+#tools.fit [data-id=silence] .sil-sum:empty{display:none}
+#tools.fit [data-id=silence] .sil-sum.err{color:var(--accent)}
+
+/* ---- Carousel / Proximity buttons stay right under their sliders ---- */
+#tools.fit .carbtns,#tools.fit .mbtns{margin-top:4px;padding-top:0}
+
+/* ---- Comp saver: one slim row until something is saved ---- */
+#tools.fit [data-id=compsaver] .csv-save{flex-wrap:wrap;margin:0}
+#tools.fit [data-id=compsaver] .csv-save input{flex:1 1 70px;min-width:70px;padding:0 8px}
+#tools.fit [data-id=compsaver] .csv-save .tgo{padding:0 12px}
+#tools.fit [data-id=compsaver] .csv-mode{flex:none;display:flex;height:auto;padding:2px;gap:2px;border-radius:8px;background:var(--s2)}
+#tools.fit [data-id=compsaver] .csv-mode .seg{height:26px;padding:0 8px;font-size:12px;border-radius:6px}
+#tools.fit [data-id=compsaver] .csv-mode .seg.on{background:var(--s3);color:var(--t1)}
+#tools.fit [data-id=compsaver] .csv-grid{margin-top:8px}
+#tools.fit .csv-slim .tact{display:none}

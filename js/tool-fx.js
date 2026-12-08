@@ -240,85 +240,29 @@
   bindKey();
   setTimeout(bindKey, 1500);
 
-  /* ---- Settings UI ---- */
-  function build(el) {
+  /* ---- Settings UI (one row in Settings > Shortcuts; ctx comes from shortcuts.js) ---- */
+  function build(el, ctx) {
     var h = api.h;
-    var keyRow = h('div', 'frow sc-keyrow');
-    var keyLbl = h('span', 'sc-kl', 'Shortcut');
+    ctx = ctx || {};
+    var right = ctx.right || el;
     var keyBtn = h('button', 'tbtn sc-key', combo() || 'Not set'); keyBtn.type = 'button';
     keyBtn.title = 'Click, then press a shortcut or a mouse side button';
-    var clr = h('button', 'tbtn sc-mini', 'Clear'); clr.type = 'button';
-    var rst = h('button', 'tbtn sc-mini', 'Reset'); rst.type = 'button';
-    var kr = h('div', 'sc-keys'); kr.appendChild(keyBtn); kr.appendChild(clr); kr.appendChild(rst);
-    keyRow.appendChild(keyLbl); keyRow.appendChild(kr);
+    right.appendChild(keyBtn);
     var keyNote = h('div', 'tnote sc-note', '');
+    var status = h('div', 'tnote sc-note fxstat', '');
 
-    var tools = h('div', 'sc-tools');
-    var refresh = h('button', 'tbtn sc-act', 'Refresh effect list'); refresh.type = 'button';
-    var clrUse = h('button', 'tbtn sc-act', 'Clear usage'); clrUse.type = 'button';
-    tools.appendChild(refresh); tools.appendChild(clrUse);
-    var status = h('div', 'tnote fxstat', '');
-
-    var qrow = h('div', 'fxbar');
-    var input = h('input', 'fxq'); input.type = 'text'; input.placeholder = 'Search to test or add favourites'; input.spellcheck = false;
-    input.setAttribute('autocomplete', 'off');
-    qrow.appendChild(input);
-    var list = h('div', 'fxlist'); list.setAttribute('role', 'listbox');
-    el.appendChild(keyRow); el.appendChild(keyNote); el.appendChild(tools); el.appendChild(status); el.appendChild(qrow); el.appendChild(list);
-
-    var rows = [], active = 0;
-    function rowEl(it) {
-      var r = h('div', 'fxrow'); r.setAttribute('role', 'option');
-      var nm = h('span', 'fxn'); nm.textContent = it.n;
-      var tag = h('span', 'fxc'); tag.textContent = (it.t === 'P' ? (it.c || 'Preset') : (KIND[it.t] || '') + (it.c ? ' / ' + it.c : ''));
-      var star = h('button', 'fxstar' + (isFav(it.k) ? ' on' : ''), api.svg('<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9l-5.2 2.8 1-5.9-4.3-4.1 5.9-.8z"/>', 14));
-      star.type = 'button'; star.title = 'Favourite'; star.tabIndex = -1;
-      r.appendChild(nm); r.appendChild(tag); r.appendChild(star);
-      star.addEventListener('click', function (e) {
-        e.stopPropagation(); toggleFav(it.k);
-        star.classList.toggle('on', isFav(it.k));
-        if (!input.value.trim()) render();
-      });
-      r.addEventListener('mousedown', function (e) { e.preventDefault(); });
-      r.addEventListener('click', function () { apply(it, r); });
-      return r;
+    var menuBtn = null;
+    if (ctx.menu) {
+      menuBtn = ctx.menu(right, [
+        { label: 'Refresh effects', fn: function () { scan(false); } },
+        { label: 'Clear usage', fn: function () { usage = {}; writeUsageNow(); summary(); api.toast('FX usage cleared'); } },
+        { label: 'Clear shortcut', fn: function () { setCombo(''); } },
+        { label: 'Reset shortcut', fn: function () { setCombo(DEFAULT_COMBO); } }
+      ]);
     }
-    function mark() {
-      for (var i = 0; i < rows.length; i++) rows[i].classList.toggle('on', i === active);
-      var r = rows[active];
-      if (r) {
-        var top = r.offsetTop, bot = top + r.offsetHeight;
-        if (top < list.scrollTop + 22) list.scrollTop = Math.max(0, top - 24);
-        else if (bot > list.scrollTop + list.clientHeight) list.scrollTop = bot - list.clientHeight;
-      }
-    }
-    function render() {
-      var q = input.value.trim(), arr, i, re;
-      list.innerHTML = ''; rows = []; active = 0;
-      if (!items.length) { list.appendChild(h('div', 'fxempty', busy ? 'Loading...' : 'No effects loaded. Open After Effects or Premiere, then refresh.')); return; }
-      arr = doRank(q, 14);
-      if (!arr.length) { list.appendChild(h('div', 'fxempty', q ? 'No match' : 'Favourites and most used effects show here')); return; }
-      if (!q) list.appendChild(h('div', 'fxgrp', 'Favourites and most used'));
-      for (i = 0; i < arr.length; i++) {
-        re = rowEl(arr[i]); re._it = arr[i];
-        rows.push(re); list.appendChild(re);
-      }
-      mark();
-    }
-    input.addEventListener('input', render);
-    input.addEventListener('keydown', function (e) {
-      var k = e.keyCode;
-      if (k === 40) { if (rows.length) { active = (active + 1) % rows.length; mark(); } e.preventDefault(); }
-      else if (k === 38) { if (rows.length) { active = (active - 1 + rows.length) % rows.length; mark(); } e.preventDefault(); }
-      else if (k === 13) { if (rows[active]) apply(rows[active]._it, rows[active]); e.preventDefault(); }
-      else if (k === 27) { input.value = ''; render(); }
-    });
-    refresh.addEventListener('click', function () { scan(false); });
-    clrUse.addEventListener('click', function () { usage = {}; writeUsageNow(); render(); api.toast('FX usage cleared'); });
-    clr.addEventListener('click', function () { setCombo(''); });
-    rst.addEventListener('click', function () { setCombo(DEFAULT_COMBO); });
-
-    ui = { keyBtn: keyBtn, keyNote: keyNote, status: status, refresh: refresh, input: input, render: render, keyCap: null };
+    /* the list preview is gone; keep the bits the scanner and apply code touch */
+    var input = { value: '' };
+    ui = { keyBtn: keyBtn, keyNote: keyNote, status: status, refresh: menuBtn || h('span'), input: input, render: function () {}, keyCap: null };
 
     function hookCapture() {
       var K = window.SiphonKeys;
@@ -328,7 +272,7 @@
     }
     hookCapture();
     setTimeout(function () { hookCapture(); paintKey(); }, 1500);
-    paintKey(); render(); summary();
+    paintKey(); summary();
   }
 
   window.SiphonFxSettings = { build: build };

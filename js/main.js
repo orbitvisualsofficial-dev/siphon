@@ -1,4 +1,4 @@
-﻿/* Siphon UI logic */
+/* Siphon UI logic */
 (function () {
   const E = window.Engine;
   const $ = id => document.getElementById(id);
@@ -34,7 +34,16 @@
     if ($('omni').value.trim() && !/^https?:\/\//i.test($('omni').value.trim())) go();
   }
   $('tYT').onclick = () => setPlat('YouTube'); $('tPin').onclick = () => setPlat('Pinterest');
-  $('vOnly').onchange = () => { if ($('omni').value.trim()) go(); };
+  // Pinterest filter: All | Images only (replaces the old "Videos only" checkbox; choice remembered)
+  let pinMode = 'all'; try { const sm = localStorage.getItem('siphon.pin.mode'); if (sm === 'img' || sm === 'vid') pinMode = sm; } catch (e) {}
+  function applyPinMode() { $('vOnlyWrap').querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', b.dataset.m === pinMode)); }
+  $('vOnlyWrap').innerHTML = '<div class="tog"><button class="seg" data-m="all">All</button><button class="seg" data-m="img">Images only</button><button class="seg" data-m="vid">Videos only</button></div>';
+  $('vOnlyWrap').querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
+    if (pinMode === b.dataset.m) return; pinMode = b.dataset.m;
+    try { localStorage.setItem('siphon.pin.mode', pinMode); } catch (e) {}
+    applyPinMode(); if ($('omni').value.trim() && !/^https?:\/\//i.test($('omni').value.trim())) go();
+  });
+  applyPinMode();
   applyPlat();
   const openExternal = u => { try { window.cep.util.openURLInDefaultBrowser(u); } catch (e) { toast('Open this in your browser: ' + u, 6000); } };
 
@@ -52,7 +61,15 @@
     pin.loading = true; $('go').disabled = !more;
     if (more) $('status').textContent = 'Loading more...';
     try {
-      const r = await E.searchPinterest(pin.q, pin.bookmark, $('vOnly').checked);
+      let r = await E.searchPinterest(pin.q, pin.bookmark, pinMode === 'vid');
+      if (pinMode === 'img') {
+        // hide video pins; fetch up to 3 extra pages if a page was all videos
+        let items = r.items.filter(v => !v.isVideo), bm = r.bookmark, n = 0;
+        while (!items.length && bm && n++ < 3 && tok === pin.token) {
+          const r2 = await E.searchPinterest(pin.q, bm, false); items = r2.items.filter(v => !v.isVideo); bm = r2.bookmark;
+        }
+        r = { items: items, bookmark: bm };
+      }
       if (tok !== pin.token) return;
       if (!more) $('results').innerHTML = '';
       $('results').querySelectorAll('.more').forEach(n => n.remove());
@@ -117,7 +134,7 @@
   let ytMode = false, ytState = { t: 0, d: 0, paused: true }, ytWaiter = null;
   const ytPost = o => { try { $('embed').contentWindow.postMessage(Object.assign({ siphon: 1 }, o), '*'); } catch (e) {} };
   const ytV = {
-    get currentTime() { return ytState.t; }, set currentTime(x) { ytState.t = x; ytSeek = { t: x, until: Date.now() + 1500 }; ytPost({ cmd: 'seek', t: x }); },
+    get currentTime() { return ytState.t; }, set currentTime(x) { ytState.t = x; ytSeek = { t: x, until: Date.now() + 6000 }; ytPost({ cmd: 'seek', t: x }); },
     get duration() { return ytState.d || NaN; }, get paused() { return ytState.paused; },
     play() { ytState.paused = false; ytPost({ cmd: 'play' }); }, pause() { ytState.paused = true; ytPost({ cmd: 'pause' }); },
     _m: true, _v: 1, _r: 1,
@@ -227,7 +244,7 @@
     if (m.type === 'ready' || m.type === 'error') { if (ytWaiter) { const w = ytWaiter; ytWaiter = null; w(m); } return; }
     if (m.type === 'time') {
       // right after a seek the player still reports the old time for a moment; keep the requested time until it catches up
-      if (Date.now() < ytSeek.until && Math.abs(m.t - ytSeek.t) > 2) m.t = ytState.t; else ytSeek.until = 0;
+      if (Date.now() < ytSeek.until && Math.abs(m.t - ytSeek.t) > 2) m.t = ytSeek.t; else ytSeek.until = 0;
       ytState.t = m.t; if (m.d) ytState.d = m.d; ytState.paused = m.s !== 1 && m.s !== 3;
       if (cur && m.d && !cur.duration) { cur.duration = m.d; outT = m.d; syncTrim(); }
       onTime();
@@ -237,7 +254,7 @@
   async function tryYTPlayer(m) {
     const id = (m.url.match(/[?&]v=([\w-]{11})/) || m.url.match(/youtu\.be\/([\w-]{11})/) || m.url.match(/shorts\/([\w-]{11})/) || [])[1];
     if (!id) return false;
-    ytMode = true; ytState = { t: 0, d: m.duration || 0, paused: true };
+    ytMode = true; ytState = { t: 0, d: m.duration || 0, paused: true }; $('embed').parentNode.classList.add('yt');
     $('vid').classList.add('hide'); $('embed').classList.remove('hide'); $('embed').removeAttribute('allowfullscreen'); $('embed').setAttribute('allowfullscreen', '');
     $('vload').textContent = 'Loading YouTube player...';
     $('embed').src = await E.ytPlayerUrl(id);
@@ -299,8 +316,48 @@
   $('back').onclick = () => { $('vid').pause(); ckStop(); ytMode = false; V(); $('embed').src = ''; $('player').classList.add('hide'); cur = null; };
   $('vid').addEventListener('loadedmetadata', () => { const d = $('vid').duration; if (isFinite(d) && d > 0 && !cur.duration) { cur.duration = d; outT = d; syncTrim(); } });
   $('vid').addEventListener('timeupdate', onTime);
+  // ---------- YouTube-style seek bar (red) shown under the preview for the YouTube IFrame / chunk back ends, which have no native controls ----------
+  const sk = document.createElement('div'); sk.id = 'ytSeek'; sk.className = 'hide';
+  sk.innerHTML = '<div class="sb-rail"><div class="sb-fill"></div><div class="sb-knob"></div></div>';
+  const skStyle = document.createElement('style');
+  skStyle.textContent = '#ytSeek{position:relative;height:18px;margin:6px 0 0;cursor:pointer;touch-action:none;user-select:none}' +
+    '#ytSeek .sb-rail{position:absolute;left:0;right:0;top:7px;height:4px;background:rgba(255,255,255,.22);border-radius:2px;transition:height .1s,top .1s}' +
+    '#ytSeek:hover .sb-rail,#ytSeek.drag .sb-rail{height:6px;top:6px}' +
+    '#ytSeek .sb-fill{position:absolute;left:0;top:0;bottom:0;width:0;background:#f03;border-radius:2px}' +
+    '#ytSeek .sb-knob{position:absolute;top:50%;left:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#f03;transform:scale(0);transition:transform .1s}' +
+    '#ytSeek:hover .sb-knob,#ytSeek.drag .sb-knob{transform:scale(1)}' +
+    '.vwrap.yt{overflow:visible;border-radius:0;box-shadow:none;isolation:isolate}' +
+    '.vwrap.yt iframe{transform:translateZ(0);backface-visibility:hidden;will-change:transform}' +
+    '.vwrap.yt #vtoast{transition:none}';
+  document.head.appendChild(skStyle);
+  $('tbar').parentNode.insertBefore(sk, $('tbar'));
+  let skDrag = false;
+  function skPaint(t) {
+    const d = (cur && cur.duration) || V().duration || 0, p = d > 0 ? Math.max(0, Math.min(100, t / d * 100)) : 0;
+    sk.querySelector('.sb-fill').style.width = p + '%'; sk.querySelector('.sb-knob').style.left = p + '%';
+  }
+  const skT = x => { const r = sk.getBoundingClientRect(), d = (cur && cur.duration) || V().duration || 0; return Math.max(0, Math.min(1, (x - r.left) / (r.width || 1))) * d; };
+  sk.addEventListener('pointerdown', e => {
+    const d = (cur && cur.duration) || V().duration || 0; if (!d) return;
+    skDrag = true; sk.classList.add('drag'); sk.setPointerCapture(e.pointerId);
+    const t0 = skT(e.clientX); skPaint(t0); $('curT').textContent = E.fmtT(t0).replace(/^00:/, '');
+    const mv = ev => { const t = skT(ev.clientX); skPaint(t); $('curT').textContent = E.fmtT(t).replace(/^00:/, ''); };
+    const up = ev => {
+      sk.removeEventListener('pointermove', mv); sk.removeEventListener('pointerup', up); sk.removeEventListener('pointercancel', up);
+      try { sk.releasePointerCapture(e.pointerId); } catch (x) {}
+      skDrag = false; sk.classList.remove('drag'); seekTo(skT(ev.clientX));
+    };
+    sk.addEventListener('pointermove', mv); sk.addEventListener('pointerup', up); sk.addEventListener('pointercancel', up);
+  });
+  function skSync(t) {
+    const show = !!(cur && (ytMode || chunkMode));
+    sk.classList.toggle('hide', !show);
+    $('embed').parentNode.classList.toggle('yt', !!ytMode);
+    if (show && !skDrag) skPaint(t);
+  }
   function onTime() {
-    const v = V(); $('ph').style.left = pct(v.currentTime) + '%'; showTime();
+    const v = V(); if (typeof skDrag !== 'undefined' && skDrag) return; $('ph').style.left = pct(v.currentTime) + '%'; showTime();
+    skSync(v.currentTime);
     if ((ve > 0 || vs > 0) && !inView(v.currentTime) && !scrubbing && Date.now() > noFollowUntil && !v.paused) centerView(v.currentTime);
     if (clipMode && !v.paused && v.currentTime >= outT && playingSel) { v.pause(); playingSel = false; }
   }
@@ -513,25 +570,64 @@
       $('qList').appendChild(d);
     });
   }
-  $('btnQueue').onclick = () => { $('settings').classList.add('hide'); $('queue').classList.remove('hide'); renderQueue(); };
+  $('btnQueue').onclick = () => { if (!$('queue').classList.contains('hide')) { $('queue').classList.add('hide'); return; } $('settings').classList.add('hide'); $('queue').classList.remove('hide'); renderQueue(); };
   $('qClose').onclick = () => $('queue').classList.add('hide');
 
   // ---------- settings ----------
-  $('btnSettings').onclick = async () => {
+  $('btnSettings').onclick = () => {
+    if (!$('settings').classList.contains('hide')) { $('settings').classList.add('hide'); return; }
     $('queue').classList.add('hide'); $('settings').classList.remove('hide');
     const s = E.settings;
-    $('sOut').value = s.outDir; $('sYt').value = s.ytdlp; $('sFf').value = s.ffmpeg; $('sCookie').value = s.cookiesBrowser; $('sCookieFile').value = s.cookiesFile;
-    $('sVault').value = s.vaultLog; $('sRecode').checked = s.recode; $('sImport').checked = s.autoImport; $('sTimeline').checked = s.addToTimeline;
-    $('health').textContent = 'Checking tools...';
-    const d = await E.doctor();
-    const row = (n, v) => n + ': ' + (v ? '<span class="good">' + esc(v.slice(0, 40)) + '</span>' : '<span class="bad">not found</span>');
-    $('health').innerHTML = row('yt-dlp', d.ytdlp) + '<br>' + row('ffmpeg', d.ffmpeg) + '<br>' + row('node (needed for YouTube)', d.node);
+    $('sOut').value = s.outDir; $('sRecode').checked = s.recode; $('sImport').checked = s.autoImport; $('sTimeline').checked = s.addToTimeline;
   };
   $('sClose').onclick = () => $('settings').classList.add('hide');
+  // drag the grab bar to resize a drawer. Height is NOT remembered: every open starts at the default.
+  // Release the handle below ~85% of the window (or flick it down fast) to close the drawer.
+  function drawerResize(id) {
+    const d = $(id), g = d && d.querySelector('.grab'); if (!d || !g) return;
+    g.style.cssText += ';cursor:ns-resize;touch-action:none;padding:6px 0;background-clip:content-box;height:4px;box-sizing:content-box;width:36px;margin-top:-6px';
+    try { localStorage.removeItem('siphon.drawerH.' + id); } catch (e) {}
+    const resetH = () => { d.style.height = ''; d.style.maxHeight = ''; };
+    const lim = () => { const p = d.parentElement ? d.parentElement.clientHeight : window.innerHeight; return [60, Math.max(200, p - 8)]; };
+    const apply = h => { const l = lim(); h = Math.max(l[0], Math.min(l[1], h)); d.style.maxHeight = h + 'px'; d.style.height = h + 'px'; return h; };
+    new MutationObserver(() => { if (d.classList.contains('hide')) resetH(); }).observe(d, { attributes: true, attributeFilter: ['class'] });
+    g.addEventListener('pointerdown', e => {
+      e.preventDefault(); try { g.setPointerCapture(e.pointerId); } catch (x) {}
+      const y0 = e.clientY, h0 = d.getBoundingClientRect().height; let last = h0, py = e.clientY, pt = performance.now(), vy = 0;
+      const mv = ev => {
+        last = apply(h0 + (y0 - ev.clientY));
+        const n = performance.now(), dt = n - pt; if (dt > 0) vy = vy * 0.5 + ((ev.clientY - py) / dt) * 0.5; py = ev.clientY; pt = n;
+      };
+      const up = () => {
+        g.removeEventListener('pointermove', mv); g.removeEventListener('pointerup', up); g.removeEventListener('pointercancel', up);
+        const top = d.getBoundingClientRect().top, win = window.innerHeight;
+        if (top > win * 0.85 || vy > 1.2) { d.classList.add('hide'); resetH(); return; }
+        if (last < 150) apply(150);
+      };
+      g.addEventListener('pointermove', mv); g.addEventListener('pointerup', up); g.addEventListener('pointercancel', up);
+    });
+    g.addEventListener('dblclick', resetH);
+  }
+  drawerResize('settings'); drawerResize('queue');
+  // Settings > General: Purge caches (After Effects). Two clicks: arm, then confirm.
+  (function () {
+    const grp = $('setGeneral') && $('setGeneral').querySelector('.grp:last-of-type'); if (!grp) return;
+    const row = document.createElement('div'); row.className = 'chk'; row.style.cursor = 'default';
+    const lab = document.createElement('span'); lab.textContent = 'Purge After Effects caches (also clears undo history)';
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'mini'; btn.id = 'sPurge'; btn.textContent = 'Purge caches';
+    let armed = 0;
+    btn.onclick = () => {
+      if (!armed) { btn.textContent = 'Click again to confirm'; armed = setTimeout(() => { armed = 0; btn.textContent = 'Purge caches'; }, 4000); return; }
+      clearTimeout(armed); armed = 0; btn.textContent = 'Purge caches';
+      const T = window.SiphonTools;
+      if (T && T.api) T.api.run(btn, 'comp.jsx', 'siphonPurge', '');
+      else toast('Purge is not available here', 3500);
+    };
+    row.appendChild(lab); row.appendChild(btn); grp.appendChild(row);
+  })();
   $('pickOut').onclick = () => { const p = CS.pickFolder(); if (p) $('sOut').value = p; };
-  $('pickCookie').onclick = () => { const p = CS.pickFile(); if (p) $('sCookieFile').value = p; };
   $('sSave').onclick = () => {
-    E.saveSettings({ outDir: $('sOut').value.trim(), ytdlp: $('sYt').value.trim() || 'yt-dlp', ffmpeg: $('sFf').value.trim(), cookiesBrowser: $('sCookie').value, cookiesFile: $('sCookieFile').value.trim(), vaultLog: $('sVault').value.trim(), recode: $('sRecode').checked, autoImport: $('sImport').checked, addToTimeline: $('sTimeline').checked });
+    E.saveSettings({ outDir: $('sOut').value.trim(), recode: $('sRecode').checked, autoImport: $('sImport').checked, addToTimeline: $('sTimeline').checked });
     $('settings').classList.add('hide'); toast('Settings saved');
   };
 

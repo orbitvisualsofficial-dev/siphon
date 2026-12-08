@@ -14,10 +14,19 @@
     t.textContent = msg; t.classList.remove('hide');
     clearTimeout(th); th = setTimeout(function () { t.classList.add('hide'); }, ms || 2600);
   }
+  function osName() { try { return (window.navigator.platform || '').toLowerCase().indexOf('mac') === 0 ? 'mac' : 'win'; } catch (e) { return 'win'; } }
+  /* dataDir(): per-user Siphon data folder. Win %APPDATA%/Siphon, Mac ~/Library/Application Support/Siphon (forward slashes). */
+  function dataDir() {
+    try {
+      var p = String(window.__adobe_cep__.getSystemPath('userData')); p = decodeURI(p).replace(/^file:\/+/, '').split('\\').join('/');
+      if (!/^[A-Za-z]:/.test(p)) p = '/' + p.replace(/^\/+/, '');
+      return p.replace(/\/+$/, '') + '/Siphon';
+    } catch (e) { return ''; }
+  }
   function extDir() {
     try {
       var p = window.__adobe_cep__.getSystemPath('extension');
-      return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/');
+      var s = decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); return /^[A-Za-z]:/.test(s) ? s : '/' + s.replace(/^\/+/, '');
     } catch (e) { return ''; }
   }
   /* ev(jsxFile, script, cb): AE drops globals between evalScript calls, so the jsx file is evaluated in the SAME call as `script`.
@@ -103,22 +112,27 @@
       inp.onblur = function () { fin(true); };
       row.classList.add('editing'); row.replaceChild(inp, valEl); inp.focus(); inp.select();
     }
+    /* thin track under the label/value (shown by the Tools tab css): press on it to jump there and drag (absolute); anywhere else drags relative like AE */
+    var trk = h('span', 'nf-t', '<i></i>');
+    function fromTrack(cx) { var r = trk.getBoundingClientRect(); if (!(r.width > 0)) return; setv(min + Math.max(0, Math.min(1, (cx - r.left) / r.width)) * (max - min), true); fv = v; }
     row.addEventListener('pointerdown', function (e) {
       if (e.button !== 0 || e.target.tagName === 'INPUT') return;
       e.preventDefault();
-      var x0 = e.clientX, last = e.clientX, moved = false;
+      try { row.focus({ preventScroll: true }); } catch (er0) {}
+      var x0 = e.clientX, last = e.clientX, moved = false, abs = !!(trk.offsetParent && (e.target === trk || trk.contains(e.target)));
       try { row.setPointerCapture(e.pointerId); } catch (er) {}
+      if (abs) { row.classList.add('scrub'); fromTrack(e.clientX); }
       function mv(ev) {
+        if (abs) { moved = true; fromTrack(ev.clientX); return; }
         if (!moved && Math.abs(ev.clientX - x0) < 3) return;
-        moved = true; document.body.classList.add('tl-dragging');
+        moved = true; document.body.classList.add('tl-dragging'); row.classList.add('scrub');
         var mult = ev.shiftKey ? 10 : (ev.ctrlKey ? 0.1 : 1);
         fv += (ev.clientX - last) / 3 * step * mult; last = ev.clientX;
         var fine = ev.ctrlKey; var keep = fv; setv(fv, true, fine); fv = keep;
       }
       function end() {
         row.removeEventListener('pointermove', mv); row.removeEventListener('pointerup', end); row.removeEventListener('pointercancel', end);
-        document.body.classList.remove('tl-dragging');
-        if (!moved) edit();
+        document.body.classList.remove('tl-dragging'); row.classList.remove('scrub');
       }
       row.addEventListener('pointermove', mv); row.addEventListener('pointerup', end); row.addEventListener('pointercancel', end);
     });
@@ -128,9 +142,11 @@
       else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setv(v - step * (e.shiftKey ? 10 : 1), true); }
       else if (e.key === 'Enter') { e.preventDefault(); edit(); }
     });
-    if (def !== undefined && def !== null) row.addEventListener('dblclick', function (e) { if (e.target.tagName === 'INPUT') return; setv(def, true); });
-    row.title = 'Drag left/right to change (Shift x10, Ctrl fine), click to type, double-click to reset';
-    row.appendChild(lab); row.appendChild(valEl); if (unit) row.appendChild(u);
+    /* double-click types a value (AE style); Alt+click resets to the default */
+    row.addEventListener('dblclick', function (e) { if (e.target.tagName === 'INPUT' || row.classList.contains('editing')) return; edit(); });
+    if (def !== undefined && def !== null) row.addEventListener('click', function (e) { if (e.altKey && e.target.tagName !== 'INPUT') setv(def, true); });
+    row.title = 'Drag to change (Shift x10, Ctrl fine), double-click to type' + (def !== undefined && def !== null ? ', Alt+click resets' : '');
+    row.appendChild(lab); row.appendChild(valEl); if (unit) row.appendChild(u); row.appendChild(trk);
     paint();
     return { row: row, inp: null, set: function (x) { setv(x, false, true); }, get: function () { return v; }, setLabel: function (t) { lab.textContent = t; } };
   }
@@ -179,7 +195,7 @@
     /* register({id, title, order, hosts:['AE','PPRO'], build: function (bodyEl, api) {}}). tools.js renders every registered def as a collapsible card in the Tools tab, sorted by order. */
     register: function (def) { if (def && def.id && typeof def.build === 'function') defs.push(def); },
     list: function () { return defs.slice().sort(function (a, b) { return (a.order || 100) - (b.order || 100); }); },
-    api: { ov: ov, ui: { num: num, slider: slider, seg: seg, iconBtn: iconBtn, hint: hint }, head: null, h: h, svg: svg, toast: toast, ev: ev, call: call, run: run, store: store, extDir: extDir, host: function () { return hostApp; }, onHost: function (fn) { hostCbs.push(fn); if (hostApp) fn(hostApp); } },
+    api: { ov: ov, ui: { num: num, slider: slider, seg: seg, iconBtn: iconBtn, hint: hint }, head: null, h: h, svg: svg, toast: toast, ev: ev, call: call, run: run, store: store, extDir: extDir, os: osName, dataDir: dataDir, host: function () { return hostApp; }, onHost: function (fn) { hostCbs.push(fn); if (hostApp) fn(hostApp); } },
     setSink: function (fn) { sink = fn; }, setHintSink: function (fn) { hintSink = fn; },
     /* called by tools.js poll when the host app is known: 'AE' or 'PPRO' */
     setHost: function (app) { if (app === hostApp) return; hostApp = app; for (var i = 0; i < hostCbs.length; i++) { try { hostCbs[i](app); } catch (e) {} } }

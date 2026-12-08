@@ -1,6 +1,7 @@
-/* Siphon layer wheel (round 3). No Tools card any more: the shortcut is bound at load, the settings UI is rendered by
+/* Siphon layer wheel (round 3, two-level since round 5). No Tools card any more: the shortcut is bound at load, the settings UI is rendered by
    Settings > Shortcuts via window.SiphonWheelSettings.build(el). No other globals.
-   Hold the shortcut: a wheel opens, hover a slice, release to create.
+   Hold the shortcut: a wheel opens. Null / Adjustment / Solid act on release. Hover Align, Anchor or Precomp for a small grid next to the slice and release on a tile.
+   The helper emits "wheel:<slice>" or "wheel:<slice>:<leaf>" (wheel:align:left, wheel:anchor:tl, wheel:precomp:sep).
    - Anywhere in AE/Premiere: via the shortcut helper (window.SiphonKeys). The helper draws the overlay and emits "wheel:<kind>".
    - Fallback: while the panel has focus, a keyboard shortcut opens the panel's own popup wheel. */
 (function () {
@@ -9,11 +10,34 @@
   if (!TOOLS || !TOOLS.api) return;
   var api = TOOLS.api;
   var JSX = 't-wheel.jsx';
-  var KINDS = [
-    { id: 'null', name: 'Null', ic: '<rect x="-5" y="-5" width="10" height="10" fill="none" stroke-dasharray="2 2"/>' },
-    { id: 'adj', name: 'Adjustment', ic: '<circle r="5" fill="none"/><path d="M0 -5V5"/>' },
-    { id: 'solid', name: 'Solid', ic: '<rect x="-5" y="-5" width="10" height="10" rx="1.5" fill="none"/>' }
-  ];
+  var AE_ONLY = ' (After Effects only)';
+  var ALIGN = [['left', 'Left'], ['hcenter', 'H centre'], ['right', 'Right'], ['top', 'Top'], ['vcenter', 'V centre'], ['bottom', 'Bottom'], ['disth', 'Dist H'], ['distv', 'Dist V']];
+  var ANCHOR = [['tl', 'Top left'], ['tc', 'Top centre'], ['tr', 'Top right'], ['ml', 'Middle left'], ['mc', 'Centre'], ['mr', 'Middle right'], ['bl', 'Bottom left'], ['bc', 'Bottom centre'], ['br', 'Bottom right']];
+  var PRE = [['precomp', 'Precomp', 'precomp'], ['sep', 'Sep comp', 'sepcomp'], ['uncomp', 'Uncomp', 'uncomp']];
+  var ANCH_SHORT = { tl: 'TL', tc: 'TC', tr: 'TR', ml: 'ML', mc: 'C', mr: 'MR', bl: 'BL', bc: 'BC', br: 'BR' };
+  function leaves(list, iconFn) {
+    return list.map(function (a) { return { id: a[0], label: a[1], icon: iconFn ? iconFn(a) : a[0] }; });
+  }
+  /* The slices for the current host. Premiere has no adjustment layers, solids, anchor mover or precomp tools: only Align there. */
+  function slices() {
+    var o = cfg.order, base = baseSlices();
+    if (!o) return base;
+    base.forEach(function (s) { if (s.leaves && o.leaves && o.leaves[s.id]) s.leaves = byOrder(s.leaves, o.leaves[s.id], 'id'); });
+    return byOrder(base, o.slices, 'id');
+  }
+  function baseSlices() {
+    var al = leaves(ppro ? ALIGN.slice(0, 6) : ALIGN, function (a) { return 'al-' + a[0]; });
+    if (ppro) return [{ id: 'align', name: 'Align', icon: 'align', layout: 'grid', leaves: al }];
+    return [
+      { id: 'null', name: 'Null', icon: 'null' },
+      { id: 'adj', name: 'Adjustment', icon: 'adj' },
+      { id: 'solid', name: 'Solid', icon: 'solid' },
+      { id: 'decompose', name: 'Decompose', icon: 'decompose' },
+      { id: 'align', name: 'Align', icon: 'align', layout: 'grid', leaves: al },
+      { id: 'anchor', name: 'Anchor', icon: 'anchor', layout: 'grid', leaves: leaves(ANCHOR) },
+      { id: 'precomp', name: 'Precomp', icon: 'precomp', act: true, leaves: leaves(PRE, function (a) { return a[2]; }) }
+    ];
+  }
   var NS = 'http://www.w3.org/2000/svg';
   var MODS = { Control: 1, Shift: 1, Alt: 1, Meta: 1 };
   function pt(r, deg) { var a = (deg - 90) * Math.PI / 180; return [Math.cos(a) * r, Math.sin(a) * r]; }
@@ -69,59 +93,124 @@
   var combo = parseCombo(cfg.combo);
   var pop = null, box = null;
 
-  function create(kind) {
-    var now = new Date().getTime();
+  /* Runs a wheel pick: kind = slice id, leaf = leaf id or ''. Same host calls the old Align / Anchor / Comp cards used. */
+  function act(kind, leaf) {
+    var now = new Date().getTime(), i;
     if (now - lastMake < 400) return; /* helper and panel may both see one release */
     lastMake = now;
-    if (ppro) { api.toast('Wheel is After Effects only', 3000); return; }
-    api.run(null, JSX, 'siphonWheelMake', 'kind=' + kind + ';color=' + String(cfg.color).replace('#', ''));
+    if (kind === 'null' || kind === 'adj' || kind === 'solid') {
+      if (ppro) { api.toast('Wheel is After Effects only', 3000); return; }
+      api.run(null, JSX, 'siphonWheelMake', 'kind=' + kind + ';color=' + String(cfg.color).replace('#', ''));
+    } else if (kind === 'decompose') {
+      if (ppro) { api.toast('Decompose' + AE_ONLY, 3000); return; }
+      api.run(null, 'decompose.jsx', 'siphonDecAuto', '');
+    } else if (kind === 'align') {
+      for (i = 0; i < ALIGN.length; i++) if (ALIGN[i][0] === leaf) {
+        api.run(null, 'tools.jsx', 'siphonAlign', 'mode=' + leaf + ';to=comp'); return;
+      }
+    } else if (kind === 'anchor') {
+      if (ppro) { api.toast('Anchor' + AE_ONLY, 3000); return; }
+      for (i = 0; i < ANCHOR.length; i++) if (ANCHOR[i][0] === leaf) {
+        api.run(null, 'tools.jsx', 'siphonAnchor', 'pos=' + leaf); return;
+      }
+    } else if (kind === 'precomp') {
+      if (ppro) { api.toast('Precomp' + AE_ONLY, 3000); return; }
+      if (!leaf || leaf === 'precomp') api.run(null, 'comp.jsx', 'siphonPrecomp', 'name=Precomp');
+      else if (leaf === 'sep') api.run(null, 'comp.jsx', 'siphonSepComp', '');
+      else if (leaf === 'uncomp') api.run(null, 'comp.jsx', 'siphonUncomp', '');    }
   }
 
-  /* ---- popup wheel (panel focus fallback) ---- */
-  function makeWheel(bind) {
-    var s = sv('svg', { 'class': 'wh-svg', viewBox: '-100 -100 200 200' });
-    var groups = [], i, g, p, m, c, t;
-    for (i = 0; i < 3; i++) {
-      g = sv('g', { 'class': 'wh-g' });
-      p = sv('path', { 'class': 'wh-sl', d: slicePath(30, 96, i * 120 + 1, i * 120 + 119) });
-      m = pt(66, i * 120 + 60);
-      c = sv('g', { 'class': 'wh-ic', transform: 'translate(' + m[0] + ',' + (m[1] - 8) + ')' });
-      c.innerHTML = KINDS[i].ic;
-      t = sv('text', { 'class': 'wh-t', x: m[0], y: m[1] + 12 });
-      t.textContent = KINDS[i].name;
-      g.appendChild(p); g.appendChild(c); g.appendChild(t);
-      (function (k, gg) {
-        gg.addEventListener('click', function () {
-          gg.classList.add('flash'); setTimeout(function () { gg.classList.remove('flash'); }, 260);
-          create(k); closePop();
-        });
-      })(KINDS[i].id, g);
-      s.appendChild(g); groups.push(g);
+  /* ---- popup wheel (panel focus fallback): same two levels, drawn as SVG and redrawn on every change ---- */
+  var VB = 170, R0 = 30, R1 = 92, L0 = 98, L1 = 152;
+  var leaf = -1, active = -1;
+  function lstep(m) { return Math.min(30, 168 / Math.max(1, m)); }
+  function langle(n, i, m, j) {
+    var a = i * (360 / n), sg = (a > 90 && a < 270) ? -1 : 1;
+    return a + sg * (j - (m - 1) / 2) * lstep(m);
+  }
+  function icon(id) {
+    if (id === 'null') return '<rect x="-5" y="-5" width="10" height="10" fill="none" stroke-dasharray="2 2"/>';
+    if (id === 'adj') return '<circle r="5" fill="none"/><path d="M0 -5V5"/>';
+    if (id === 'solid') return '<rect x="-5" y="-5" width="10" height="10" rx="1.5" fill="none"/>';
+    if (id === 'align') return '<path d="M-6 -6V6"/><rect x="-3" y="-5" width="9" height="3.5" fill="none"/><rect x="-3" y="1.5" width="5" height="3.5" fill="none"/>';
+    if (id === 'anchor') return '<circle r="3.5" fill="none"/><path d="M-7 0H-4.5M4.5 0H7M0 -7V-4.5M0 4.5V7"/>';
+    return '<rect x="-6" y="-5" width="12" height="10" rx="1.5" fill="none"/><rect x="-3" y="-2" width="6" height="4" fill="none"/>';
+  }
+  function drawPop() {
+    if (!popSvg) return;
+    var sl = slices(), n = sl.length, step = 360 / n, i, j, g, p, t, m, c, lv, ang, ls;
+    while (popSvg.firstChild) popSvg.removeChild(popSvg.firstChild);
+    for (i = 0; i < n; i++) {
+      g = sv('g', { 'class': 'wh-g' + (i === hot ? ' hot' : '') });
+      g.appendChild(sv('path', { 'class': 'wh-sl', d: slicePath(R0, i === hot ? R1 + 5 : R1, i * step - step / 2 + 1, i * step + step / 2 - 1) }));
+      m = pt(62, i * step);
+      c = sv('g', { 'class': 'wh-ic', transform: 'translate(' + m[0] + ',' + (m[1] - 8) + ')' }); c.innerHTML = icon(sl[i].icon);
+      t = sv('text', { 'class': 'wh-t', x: m[0], y: m[1] + 11, 'font-size': n > 1 ? 9 : 11 }); t.textContent = sl[i].name;
+      g.appendChild(c); g.appendChild(t); popSvg.appendChild(g);
+    }
+    if (active >= 0 && sl[active] && sl[active].leaves) {
+      lv = sl[active].leaves; ls = lstep(lv.length);
+      for (j = 0; j < lv.length; j++) {
+        ang = langle(n, active, lv.length, j);
+        g = sv('g', { 'class': 'wh-g' + (j === leaf ? ' hot' : '') });
+        g.appendChild(sv('path', { 'class': 'wh-sl', d: slicePath(L0, j === leaf ? L1 + 5 : L1, ang - ls / 2 + 1, ang + ls / 2 - 1) }));
+        m = pt((L0 + L1) / 2, ang);
+        t = sv('text', { 'class': 'wh-t', x: m[0], y: m[1] + 3, 'font-size': 8.5 });
+        t.textContent = sl[active].layout === 'grid' ? ANCH_SHORT[lv[j].id] : lv[j].label;
+        g.appendChild(t); popSvg.appendChild(g);
+      }
     }
     var cc = sv('circle', { 'class': 'wh-c', r: 26 });
     var x = sv('path', { 'class': 'wh-x', d: 'M-6 -6L6 6M6 -6L-6 6' });
-    cc.addEventListener('click', closePop);
-    s.appendChild(cc); s.appendChild(x);
-    if (bind) bind(groups);
-    return s;
+    cc.addEventListener('click', function (e) { e.stopPropagation(); closePop(); });
+    popSvg.appendChild(cc);
+    if (active >= 0 && leaf >= 0 && sl[active] && sl[active].leaves) {
+      t = sv('text', { 'class': 'wh-t', x: 0, y: 3, 'font-size': 8 }); t.textContent = sl[active].leaves[leaf].label; popSvg.appendChild(t);
+    } else popSvg.appendChild(x);
   }
-  function setHot(i) {
-    var k;
-    if (i === hot) return;
-    hot = i;
-    for (k = 0; k < popGroups.length; k++) { if (k === i) popGroups[k].classList.add('hot'); else popGroups[k].classList.remove('hot'); }
+  /* pointer offset from the centre in svg units -> hot / active / leaf (same rules as the native overlay) */
+  function track(dx, dy) {
+    var sl = slices(), n = sl.length, d = Math.sqrt(dx * dx + dy * dy), a = Math.atan2(dx, -dy) * 180 / Math.PI, p, lf = -1, k, ls, da, nh = -1, na = active, nl = -1;
+    if (a < 0) a += 360;
+    if (d < R0) { nh = -1; na = -1; }
+    else {
+      p = Math.floor(((a + 180 / n) % 360) / (360 / n)); if (p >= n) p = n - 1;
+      if (d < L0 - 3) { nh = p; na = sl[p].leaves ? p : -1; }
+      else {
+        if (active >= 0 && sl[active].leaves && d <= L1 + 6) {
+          ls = lstep(sl[active].leaves.length);
+          for (k = 0; k < sl[active].leaves.length; k++) {
+            da = Math.abs(a - langle(n, active, sl[active].leaves.length, k)) % 360; if (da > 180) da = 360 - da;
+            if (da <= ls / 2) { lf = k; break; }
+          }
+        }
+        if (lf >= 0) { nl = lf; nh = active; }
+        else if (active >= 0 && p === active) nh = active;
+        else if (!sl[p].leaves) { nh = p; na = -1; }
+        else nh = -1;
+      }
+    }
+    if (nh !== hot || na !== active || nl !== leaf) { hot = nh; active = na; leaf = nl; drawPop(); }
   }
+  /* what a release means now: null | {kind, leaf} */
+  function popResult() {
+    var sl = slices();
+    if (leaf >= 0 && active >= 0 && sl[active] && sl[active].leaves) return { kind: sl[active].id, leaf: sl[active].leaves[leaf].id };
+    if (hot >= 0 && sl[hot] && (!sl[hot].leaves || sl[hot].act) && popOnParent) return { kind: sl[hot].id, leaf: '' };
+    return null;
+  }
+  var popOnParent = false;
   function openPop() {
     if (popOpen) return;
-    if (!popSvg) { popSvg = makeWheel(function (g) { popGroups = g; }); box.appendChild(popSvg); }
-    popOpen = true; hot = -1; setHot(-1);
+    if (!popSvg) { popSvg = sv('svg', { 'class': 'wh-svg', viewBox: '-' + VB + ' -' + VB + ' ' + (2 * VB) + ' ' + (2 * VB) }); box.appendChild(popSvg); }
+    popOpen = true; hot = -1; active = -1; leaf = -1; popOnParent = false; drawPop();
     pop.classList.add('on');
   }
-  function closePop() { popOpen = false; if (pop) pop.classList.remove('on'); setHot(-1); }
+  function closePop() { popOpen = false; if (pop) pop.classList.remove('on'); hot = -1; active = -1; leaf = -1; }
   function commitPop() {
-    var h = hot;
+    var r = popResult();
     closePop();
-    if (h >= 0 && h < KINDS.length) create(KINDS[h].id);
+    if (r) act(r.kind, r.leaf);
   }
   function initPop() {
     if (pop || !document.body) return;
@@ -130,14 +219,12 @@
     document.body.appendChild(pop);
     pop.addEventListener('mousemove', function (e) {
       if (!popSvg) return;
-      var r = popSvg.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-      var dx = e.clientX - cx, dy = e.clientY - cy, d = Math.sqrt(dx * dx + dy * dy), a;
-      if (d < 26 * r.width / 200) { setHot(-1); return; }
-      a = Math.atan2(dx, -dy) * 180 / Math.PI; /* 0 = top, clockwise */
-      if (a < 0) a += 360;
-      setHot(Math.min(KINDS.length - 1, Math.floor(a / 120)));
+      var r = popSvg.getBoundingClientRect(), k = r.width / (2 * VB), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      var dx = (e.clientX - cx) / k, dy = (e.clientY - cy) / k;
+      popOnParent = Math.sqrt(dx * dx + dy * dy) < L0 - 3;
+      track(dx, dy);
     });
-    pop.addEventListener('click', function (e) { if (e.target === pop) closePop(); });
+    pop.addEventListener('click', function () { if (popOpen) commitPop(); });
   }
   var capturing = false;   /* own fallback capture is active (only when hotkeys.js is missing) */
   document.addEventListener('keydown', function (e) {
@@ -164,7 +251,7 @@
     try {
       K.send({
         type: 'wheel',
-        slices: KINDS.map(function (k) { return { id: k.id, label: k.name, icon: k.id }; }),
+        slices: slices().map(function (k) { return { id: k.id, label: k.name, icon: k.icon, leaves: k.leaves, layout: k.layout, act: k.act }; }),
         color: cfg.color
       });
     } catch (e) {}
@@ -182,6 +269,21 @@
       pushHelper();
     } catch (e) {}
   }
+  /* arrangement dragged in the pinned wheel: "sliceId,sliceId|slice:leaf,leaf;slice:leaf,leaf" -> cfg.order, applied by slices() */
+  function saveOrder(str) {
+    var p = String(str).split('|'), o = { slices: p[0] ? p[0].split(',') : [], leaves: {} };
+    (p[1] || '').split(';').forEach(function (g) {
+      var q = g.split(':'); if (q[0] && q[1]) o.leaves[q[0]] = q[1].split(',');
+    });
+    cfg.order = o; st.set(cfg);
+  }
+  function byOrder(list, ids, key) {
+    if (!ids || !ids.length) return list;
+    var out = [], rest = list.slice(), i, j;
+    for (i = 0; i < ids.length; i++) for (j = 0; j < rest.length; j++) if (rest[j][key] === ids[i]) { out.push(rest.splice(j, 1)[0]); break; }
+    return out.concat(rest);
+  }
+  function resetOrder() { delete cfg.order; st.set(cfg); pushHelper(); }
   var evHooked = false;
   function hookEvents() {
     var K = window.SiphonKeys;
@@ -195,8 +297,9 @@
         else if (ev && typeof ev.name === 'string') s = ev.name;
       } catch (e) {}
       if (s.indexOf('wheel:') !== 0) return;
-      var kind = s.substring(6), i;
-      for (i = 0; i < KINDS.length; i++) { if (KINDS[i].id === kind) { create(kind); return; } }
+      if (s.indexOf('wheel:order|') === 0) { saveOrder(s.substring(12)); return; }
+      var parts = s.substring(6).split(':');
+      if (parts[0] && parts[0] !== 'cancel') act(parts[0], parts[1] || '');
     });
   }
   function setCombo(v) {
@@ -217,43 +320,38 @@
   function paintKey() {
     if (!ui) return;
     var K = window.SiphonKeys, w = warnText();
-    if (!K || !K.captureButton) ui.keyBtn.textContent = cfg.combo || 'Click, then press a key';
+    if (!K || !K.captureButton) ui.keyBtn.textContent = cfg.combo || 'Not set';
     ui.warn.textContent = w; ui.warn.style.display = w ? 'block' : 'none';
     ui.how.textContent = cfg.combo
-      ? 'Hold ' + cfg.combo + ', move the mouse onto a slice, release to create. ' + (K ? 'Works anywhere in AE while the Siphon shortcut helper is on.' : 'Works while this panel has focus.')
-      : 'Pick a shortcut above. Hold it to open the wheel, release it over a slice to create.';
+      ? 'Hold the shortcut, hover Align / Anchor / Precomp to open a small grid beside the slice, release on a tile. Double-tap the shortcut to keep the wheel open: click an option to run it, drag one onto another to swap places (saved). Esc closes. ' + (K ? 'Works anywhere in AE while the Siphon shortcut helper is on.' : 'Works while this panel has focus.')
+      : 'Set a shortcut on the right. Hold it, hover Align / Anchor / Precomp to open a small grid beside the slice, release on a tile.';
   }
 
   api.onHost(function (hst) {
     ppro = hst === 'PPRO';
     if (ui) ui.note.style.display = ppro ? 'block' : 'none';
+    pushHelper();
   });
   hookEvents(); bindHelper();
   setTimeout(function () { hookEvents(); if (!bound && cfg.combo) bindHelper(); else pushHelper(); }, 1500);
 
   /* ---- Settings UI ---- */
-  function build(el) {
+  function build(el, ctx) {
     var h = api.h;
-    var keyRow = h('div', 'frow sc-keyrow');
-    var keyLbl = h('span', 'sc-kl', 'Hold-to-open shortcut');
-    var keyBtn = h('button', 'tbtn sc-key wh-key', cfg.combo || 'Click, then press a key'); keyBtn.type = 'button';
+    ctx = ctx || {};
+    var right = ctx.right || el;
+    var col = h('input', 'tcol wh-col'); col.type = 'color'; col.value = cfg.color; col.title = 'Solid layer colour';
+    var keyBtn = h('button', 'tbtn sc-key wh-key', cfg.combo || 'Not set'); keyBtn.type = 'button';
     keyBtn.title = 'Click, then press a shortcut or a mouse side button';
-    var clr = h('button', 'tbtn sc-mini', 'Clear'); clr.type = 'button';
-    var kr = h('div', 'sc-keys'); kr.appendChild(keyBtn); kr.appendChild(clr);
-    keyRow.appendChild(keyLbl); keyRow.appendChild(kr);
+    right.appendChild(col); right.appendChild(keyBtn);
+    if (ctx.menu) ctx.menu(right, [{ label: 'Clear shortcut', fn: function () { setCombo(''); } }, { label: 'Reset wheel layout', fn: function () { resetOrder(); api.toast('Wheel layout reset', 2500); } }]);
     var warn = h('div', 'tnote wh-warn sc-note', ''); warn.style.display = 'none';
     var how = h('div', 'tnote sc-note', '');
-    var colRow = h('div', 'frow');
-    var colLbl = h('span', 'sc-kl', 'Solid colour');
-    var col = h('input', 'tcol wh-col'); col.type = 'color'; col.value = cfg.color;
-    colRow.appendChild(colLbl); colRow.appendChild(col);
-    var tip = h('div', 'tnote sc-note', 'With layers selected, the new layer takes their in and out. A Null sits at the centre of the selection and links all of them. With nothing selected, it runs from the playhead to the comp end.');
-    var note = h('div', 'tnote sc-note', 'Premiere has no scripting API for adjustment layers or colour mattes, so the wheel is disabled there.');
+    var note = h('div', 'tnote sc-note', 'In Premiere the wheel only has Align (no adjustment layers, solids, anchor or precomp scripting).');
     note.style.display = ppro ? 'block' : 'none';
-    el.appendChild(keyRow); el.appendChild(warn); el.appendChild(how); el.appendChild(colRow); el.appendChild(tip); el.appendChild(note);
+    el.appendChild(warn);
 
     col.addEventListener('input', function () { cfg.color = col.value; st.set(cfg); pushHelper(); });
-    clr.addEventListener('click', function () { setCombo(''); });
 
     ui = { keyBtn: keyBtn, warn: warn, how: how, note: note, keyCap: null };
 
@@ -262,7 +360,7 @@
       if (ui.keyCap) return;
       if (K && K.captureButton) {
         var proxy = { get: function () { return cfg.combo; }, set: function (v) { setCombo(typeof v === 'string' ? v : (v && v.combo) || ''); } };
-        try { ui.keyCap = K.captureButton(keyBtn, proxy, { id: 'wheel', empty: 'Click, then press a key' }); } catch (e) {}
+        try { ui.keyCap = K.captureButton(keyBtn, proxy, { id: 'wheel', empty: 'Not set' }); } catch (e) {}
         return;
       }
       /* fallback capture (keyboard only) when hotkeys.js is not loaded */

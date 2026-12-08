@@ -52,19 +52,21 @@
 
     /* mode toggle (sliding pill from fluid.js) */
     var sg = api.ui.seg([['overshoot', 'Overshoot'], ['wall', 'Wall']], P.mode, function (v) { P.mode = v; save(); sync(); t0 = null; }, 'bseg');
-    var tog = sg.el;
+    var tog = sg.el; tog.classList.add('bcell');
     function sync() { sg.set(P.mode); if (lab.damp) lab.damp.setLabel(P.mode === 'wall' ? 'Bounce' : 'Damping'); }
 
 
     var DEFP = { amount: 20, speed: 3, damp: 50 }, sl = {};
-    function slider(key, text, min, max, step, fmt) {
-      var s2 = api.ui.slider(text, min, max, step, P[key], fmt, function (v) { P[key] = v; save(); t0 = null; }, DEFP[key]);
+    function num(key, text, min, max, step, unit) {
+      var s2 = api.ui.num(text, min, max, step, P[key], unit, function (v) { P[key] = v; save(); t0 = null; }, DEFP[key]);
       sl[key] = s2; return s2;
     }
-    var sAmt = slider('amount', 'Amount', 0, 100, 1, function (v) { return Math.round(v) + '%'; });
-    var sSpd = slider('speed', 'Speed', 0.5, 8, 0.1, function (v) { return v.toFixed(1) + '/s'; });
-    var sDmp = slider('damp', 'Damping', 0, 100, 1, function (v) { return Math.round(v); });
-    api.ui.hint(sDmp.row, 'Damping (Wall: less = bouncier). Double-click resets.');
+    var sAmt = num('amount', 'Amount', 0, 100, 1, '%');
+    var sSpd = num('speed', 'Speed', 0.5, 8, 0.1, '/s');
+    var sDmp = num('damp', 'Damping', 0, 100, 1, '');
+    api.ui.hint(sAmt.row, 'Amount: how far it overshoots (% of the travel). Drag to change, double-click to type.');
+    api.ui.hint(sSpd.row, 'Speed: bounces per second. Drag to change, double-click to type.');
+    api.ui.hint(sDmp.row, 'Damping (Wall: less = bouncier). Drag to change, double-click to type.');
     lab.damp = sDmp;
     sync();
     if (api.head) api.head.appendChild(api.ui.iconBtn('<path d="M4 12a8 8 0 1 0 2.6-5.9"/><path d="M4 4v4h4"/>', 'Reset Amount, Speed and Damping', function () {
@@ -77,8 +79,11 @@
       api.run(go, JSX, 'siphonBounce', 'mode=' + P.mode + ';amount=' + P.amount + ';speed=' + P.speed + ';damp=' + P.damp);
     };
 
-    if (api.head) api.head.insertBefore(tog, api.head.firstChild); else body.appendChild(tog);
-    body.appendChild(sAmt.row); body.appendChild(sSpd.row); body.appendChild(sDmp.row);
+    /* Overshoot | Wall toggle full width, then Amount | Speed | Damping in one row, Bounce button underneath */
+    var grid = api.h('div', 'nfgrid bgrid');
+    grid.appendChild(sAmt.row); grid.appendChild(sSpd.row); grid.appendChild(sDmp.row);
+    body.appendChild(tog);
+    body.appendChild(grid);
     body.appendChild(go);
 
     /* ---------- preview: a rounded box slides left to right with the real bounce motion ---------- */
@@ -87,20 +92,31 @@
     function approach() { return P.mode === 'wall' ? 2.2 : Math.min(3, Math.max(0.6, Math.max(0, P.amount) / 100 * 2 * Math.PI * Math.max(0.1, P.speed) * LEAD)); }
     function lead(q) { var m = approach(); return (3 * q * q - 2 * q * q * q) + m * (q * q * q - q * q); }
     function draw(c, w, hh, now) {
-      var accent = css('--accent', '#b657f0'), line = css('--s3', '#2a2733');
-      var bh = Math.max(14, Math.min(34, hh - 12)), bw = bh, pad = 10, cy = hh / 2;
+      var accent = css('--accent', '#b657f0'), line = css('--s3', '#2a2733'), dim = css('--t3', '#777');
       var total = LEAD + Math.min(3, Math.max(0.5, bounceSettle(P) * 1.05)), loop = total + 0.6, el = now / 1000;
-      /* scale the travel so the largest overshoot still stays inside the frame */
-      var mxF = 1, mnF = 0, i, v;
-      for (i = 0; i <= 120; i++) { v = 1 + bounceCurve(P, (total - LEAD) * i / 120); if (v > mxF) mxF = v; if (v < mnF) mnF = v; }
-      var avail = w - pad * 2 - bw, travel = avail / (mxF - mnF), x0 = pad - travel * mnF, xEnd = x0 + travel;
+      var mxF = 1, mnF = 0, i, v, N = 160;
+      for (i = 0; i <= N; i++) { v = 1 + bounceCurve(P, (total - LEAD) * i / N); if (v > mxF) mxF = v; if (v < mnF) mnF = v; }
       if (t0 === null) t0 = el;
       var lt = (el - t0) % loop; if (lt > total) lt = total;
-      var f = lt < LEAD ? lead(lt / LEAD) : 1 + bounceCurve(P, lt - LEAD);
-      var x = x0 + travel * f;
-      /* ghost outline where the box ends up */
+      function val(t) { return t < LEAD ? lead(t / LEAD) : 1 + bounceCurve(P, t - LEAD); }
+      /* top: the value over time (the curve), a dot runs along it */
+      var pad = 14, gTop = 30, gH = Math.max(40, hh * 0.52 - gTop), gW = w - pad * 2;
+      function gx(t) { return pad + t / total * gW; }
+      function gy(f) { return gTop + (1 - (f - mnF) / Math.max(0.001, mxF - mnF)) * gH; }
+      c.strokeStyle = line; c.lineWidth = 1; c.setLineDash([3, 4]);
+      c.beginPath(); c.moveTo(pad, gy(1)); c.lineTo(pad + gW, gy(1)); c.stroke(); c.setLineDash([]);
+      c.strokeStyle = dim; c.globalAlpha = 0.55; c.lineWidth = 2; c.beginPath();
+      for (i = 0; i <= N; i++) { var tt = total * i / N; if (i) c.lineTo(gx(tt), gy(val(tt))); else c.moveTo(gx(tt), gy(val(tt))); }
+      c.stroke(); c.globalAlpha = 1;
+      c.strokeStyle = accent; c.lineWidth = 2.5; c.beginPath();
+      for (i = 0; i <= N; i++) { var t2 = total * i / N; if (t2 > lt) break; if (i) c.lineTo(gx(t2), gy(val(t2))); else c.moveTo(gx(t2), gy(val(t2))); }
+      c.stroke();
+      var f = val(lt);
+      c.fillStyle = accent; c.beginPath(); c.arc(gx(lt), gy(f), 4.5, 0, 6.2832); c.fill();
+      /* bottom: a rounded box slides with the same motion */
+      var by = gTop + gH + 22, bAvail = hh - by - 10, bh = Math.max(14, Math.min(34, bAvail)), bw = bh, cy = by + bh / 2;
+      var avail = w - pad * 2 - bw, travel = avail / (mxF - mnF), x0 = pad - travel * mnF, xEnd = x0 + travel, x = x0 + travel * f;
       c.strokeStyle = line; c.lineWidth = 2; c.setLineDash([4, 4]); rr(c, xEnd + 1, cy - bh / 2 + 1, bw - 2, bh - 2, 9); c.stroke(); c.setLineDash([]);
-      /* rounded box */
       c.fillStyle = accent; rr(c, x, cy - bh / 2, bw, bh, 9); c.fill();
     }
     function rr(c, x, y, w, h, r) {

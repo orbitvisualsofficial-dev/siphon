@@ -47,20 +47,6 @@
 
 #setAppearance>.ap-row{padding:0 2px}
 
-/* live preview strip */
-.ap-prev{padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r2)}
-.ap-prev-card{padding:12px;background:var(--s1);border:1px solid var(--line);border-radius:var(--r2)}
-.ap-prev-title{font-size:13px;line-height:18px;font-weight:500;color:var(--t1)}
-.ap-prev-meta{margin:2px 0 12px;font-size:12px;line-height:16px;color:var(--t2)}
-.ap-prev-btn{display:inline-block;height:32px;padding:0 16px;margin:0;font:inherit;font-size:13px;font-weight:500;
-  color:var(--on-accent);background:var(--accent);border:0;border-radius:var(--r1);cursor:default}
-.ap-prev-tl{position:relative;height:28px;margin-top:12px;background:var(--s2);border-radius:var(--r1)}
-.ap-prev-range{position:absolute;left:22%;right:30%;top:0;bottom:0;background:var(--accent-lo);
-  border-top:2px solid var(--accent);border-bottom:2px solid var(--accent)}
-.ap-prev-h{position:absolute;top:-3px;bottom:-3px;width:6px;background:var(--accent);border-radius:var(--r1)}
-.ap-prev-h1{left:calc(22% - 3px)}
-.ap-prev-h2{right:calc(30% - 3px)}
-
 .ap-reset{display:block;margin:16px 0 0;height:32px;padding:0 12px;font:inherit;font-size:13px;color:var(--t2);
   background:transparent;border:1px solid var(--line-2);border-radius:var(--r1);cursor:pointer;
   transition:color .15s var(--ease),border-color .15s var(--ease)}

@@ -1,0 +1,114 @@
+/* Siphon vertical layout (Round 4, section V). Loaded LAST (after fluid.css). Everything is inside max-width:639px, so the wide layout (>=640px) is untouched.
+   The panel is the window, so the viewport width is the panel width. JS side: window.innerWidth < 640 is used by renderPreview (captions.js), gridLayout (tools.js) and the card drag (captions.js / tool-textanim.js). */
+.cp-sec{display:none}
+@media (max-width:639px){
+
+/* ---------- header: logo + buttons on row 1, the 6 tabs on row 2 (equal widths, never cut) ---------- */
+#app header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;height:auto;padding:6px 10px 4px;row-gap:6px}
+#app header .logo{order:1}
+#app header .hbtns{order:2}
+#app header #modeSw{order:3;flex:0 0 100%;width:100%;min-width:0;overflow:hidden}
+#app header #modeSw .seg{flex:1 0 auto;min-width:0;padding:0 5px;height:26px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:clip}
+@media (max-width:359px){#app header #modeSw .seg{font-size:11px;padding:0 3px}}
+}
+
+/* ======== docking (js/dock.js): all widths. Dense rules key off the width class dock.js puts on each panel: .dk-w2 (<400px), .dk-w1 (<250px) ======== */
+.dk-on{display:block;position:relative;overflow:hidden}
+#captions,#grid,#text{padding:0 8px 8px;overflow:hidden}
+#capBody,#textBody,#gridBody{display:block;position:relative;overflow:hidden;min-height:0;flex:1}
+.dk-root{position:absolute;left:0;top:0;right:0;bottom:0}
+.dk-node{min-width:0;min-height:0}
+.dk-split{display:flex;width:100%;height:100%}
+.dk-split.dk-h{flex-direction:row}
+.dk-split.dk-v{flex-direction:column}
+.dk-split>.dk-node{overflow:hidden}
+/* content-sized panels (weight 0 in a vertical split): height = content, nothing scrolls inside; the fill panel takes the rest */
+.dk-root.dk-v{overflow-y:auto;overflow-x:hidden}
+.dk-v>.dk-fill{min-height:140px}
+.dk-split>.dk-auto{overflow:visible}
+.dk-split.dk-auto{height:auto}
+.dk-leaf.dk-auto{height:auto}
+.dk-auto>.dk-body{flex:0 0 auto;min-height:auto}
+.dk-auto .dk-body>.cp-card,.dk-auto .dk-body>.tcard,.dk-auto .dk-body>.as-card{flex:0 0 auto;min-height:auto}
+.dk-auto .cp-cwrap,.dk-auto .cp-cwrap.clip,.dk-auto .ta-grid,.dk-auto .g-chips,.dk-auto .ta-cells,.dk-auto .g-cells,.dk-auto .tbody,.dk-auto .as-cbody,.dk-auto .cp-list{overflow:visible!important;max-height:none!important}
+.dk-div{flex:none;position:relative;z-index:3;background:transparent}
+.dk-h>.dk-div{width:8px;cursor:col-resize}
+.dk-v>.dk-div{height:8px;cursor:row-resize}
+.dk-div:after{content:"";position:absolute;left:3px;top:3px;right:3px;bottom:3px;border-radius:2px;background:transparent;transition:background-color .12s}
+.dk-div:hover:after,body.dk-resizing .dk-div:after{background:var(--accent)}
+body.dk-rz-h,body.dk-rz-h *{cursor:col-resize!important}
+body.dk-rz-v,body.dk-rz-v *{cursor:row-resize!important}
+.dk-leaf{display:flex;flex-direction:column;width:100%;height:100%}
+.dk-split>.dk-leaf{width:auto;height:auto}
+.dk-body{flex:1 1 0;min-height:0;min-width:0;display:flex;flex-direction:column}
+.dk-body>.cp-card,.dk-body>.tcard,.dk-body>.as-card{flex:1 1 0;min-height:0;min-width:0;height:auto}
+.dk-tabs{flex:none;display:flex;gap:2px;padding:2px 2px 0;overflow-x:auto;overflow-y:hidden}
+.dk-tabs::-webkit-scrollbar{height:0}
+.dk-tab{flex:none;height:26px;padding:0 12px;border-radius:8px 8px 0 0;background:var(--s2);color:var(--t2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dk-tab.on{background:var(--s1);color:var(--t1);font-weight:600}
+.dk-tab:hover{color:var(--t1)}
+.dk-ghost{position:fixed;z-index:200;pointer-events:none;padding:4px 10px;border-radius:8px;background:var(--s3);color:var(--t1);font-size:12.5px;box-shadow:0 6px 18px rgba(0,0,0,.5),0 0 0 1px var(--line-2);opacity:.92}
+.dk-drop{position:fixed;z-index:190;pointer-events:none;display:none;box-sizing:border-box;border-radius:10px;background:var(--accent-lo);border:2px solid var(--accent)}
+.dk-drop.dk-tab-drop{background:rgba(10,132,255,.28)}
+.dk-card .cp-hd{cursor:grab}
+.dk-on .cp-cwrap{overflow-y:auto;overflow-x:hidden}
+.dk-on .cp-cwrap.clip{overflow-y:auto}
+.dk-on .cp-card{overflow:visible}
+.dk-on .cp-list{min-height:30px}
+.dk-on .ta-grid,.dk-on .g-chips,.dk-on .ta-cells,.dk-on .g-cells{overflow-y:auto;overflow-x:hidden}
+
+/* Tools / Download / Assets panels */
+#tools.fit .tdock{flex:1 1 auto;min-height:0;position:relative}
+#tools.fit .tdock.dk-on{display:block}
+#tools.fit .tdock .tbody{overflow-y:auto;overflow-x:hidden}
+#tools.fit .tdock .tcard.grow{flex:1 1 0}
+#dlDock{flex:1;min-height:0;display:block;position:relative;margin:0 8px 8px}
+.dl-search .searchrow{padding:2px 6px 8px}
+.dl-results #results.grid{flex:1;min-height:0;padding:4px 4px 8px}
+#assets{display:flex;flex-direction:column;overflow:hidden}
+#assetsBody.as-dockroot{flex:1;min-height:0;position:relative;margin:0 8px 8px}
+.as-cbody{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 8px 8px}
+.as-c-det .as-dock{position:static;box-shadow:none;background:transparent;padding:0}
+.as-c-lib .as-lib,.as-c-snd .as-snd{padding:0}
+
+/* ---- dense controls in a panel narrower than 400px ---- */
+.dk-w2 .nf{height:auto;min-height:34px;padding:4px 9px}
+.dk-w2 .nf-l{white-space:normal;overflow:visible;text-overflow:clip;line-height:14px;font-size:12px}
+.dk-w2 .nf-v{font-size:12.5px}
+.dk-w2 .ta-cells{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+.dk-w2 .ta-cells .nf,.dk-w2 .ta-cells .cp-seg.tog{height:auto;min-height:36px}
+.dk-w2 .cp-g3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.dk-w2 .cp-g3 .span2{grid-column:1/-1}
+.dk-w2 .g-cells{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+.dk-w2 .g-cells .nf{flex-direction:column;align-items:flex-start;gap:0;padding:5px 9px}
+.dk-w2 .g-cells .nf.cc{flex-direction:row;align-items:center;gap:5px}
+.dk-w2 .g-cells .cp-seg.tog,.dk-w2 .g-cells .cc,.dk-w2 .g-cells .span2{grid-column:1/-1}
+.dk-w2 .ta-grid,.dk-w2 .g-chips{display:flex;flex-wrap:wrap;gap:5px;align-content:flex-start;grid-template-columns:none}
+.dk-w2 .ta-grid .ta-chip,.dk-w2 .g-chips .ta-chip{flex:none;height:28px;padding:0 11px;border-radius:99px;overflow:visible;text-overflow:clip}
+.dk-w2 .ta-grid .ta-ph{width:56px;height:28px;border-radius:99px;flex:none}
+.dk-w2 .ta-x{opacity:1;top:50%;margin-top:-8px;right:3px}
+.dk-w2 .ta-user{padding-right:22px!important}
+.dk-w2 .cp-cin .cp-chips{flex-wrap:wrap;height:auto;overflow:visible;row-gap:5px}
+.dk-w2 .cp-cin .cp-prow,.dk-w2 .cp-cin.roomy .cp-prow{height:auto;min-height:30px;flex-wrap:wrap;align-items:flex-start;row-gap:6px}
+.dk-w2 .cp-cin .cp-pacts{margin-left:auto}
+.dk-w2 .cp-cin .cp-g3.cp-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.dk-w2 .cp-cols>.cp-stack{display:contents}
+.dk-w2 .cp-cols .cp-sec{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;height:26px;padding:0 4px;margin-top:4px;border-radius:6px;background:transparent;color:var(--t2);font-size:12px;font-weight:600;text-align:left}
+.dk-w2 .cp-cols .cp-sec:after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:4px;transition:transform .15s}
+.dk-w2 .cp-cols .cp-stack.shut>.cp-sec:after{transform:rotate(-45deg)}
+.dk-w2 .cp-cols .cp-stack.shut>:not(.cp-sec){display:none}
+.dk-w2 .cp-cols .nf,.dk-w2 .cp-cols .cp-seg.tog{height:auto;min-height:34px}
+.dk-w2 .cp-fontlist{width:100%}
+.dk-w2 .cp-add{white-space:normal;line-height:15px}
+.dk-w1 .ta-cells,.dk-w1 .g-cells{grid-template-columns:minmax(0,1fr)!important}
+.dk-w1 .cp-g3,.dk-w1 .cp-cin .cp-g3.cp-cols{grid-template-columns:minmax(0,1fr)}
+
+/* global Layout button (main header, next to Downloads / Settings): icon + word, word hidden under 420px */
+.dk-gbtn{flex:none;height:28px;padding:0 10px 0 8px;margin-right:4px;display:flex;align-items:center;gap:6px;border-radius:var(--r2);background:var(--s2);color:var(--t1);font-size:12.5px;font-weight:600;touch-action:none;white-space:nowrap}
+.dk-gbtn:hover{background:var(--s3)}
+.dk-gbtn.off{opacity:.38;pointer-events:none}
+.dk-gbtn svg{flex:none}
+@media (max-width:419px){.dk-gbtn{width:30px;height:28px;padding:0;justify-content:center;margin-right:0}.dk-gbtn span{display:none}}
+.dk-menu{position:fixed;z-index:300;min-width:170px;padding:4px;border-radius:9px;background:var(--s3);box-shadow:0 8px 22px rgba(0,0,0,.55),0 0 0 1px var(--line-2)}
+.dk-mi{padding:7px 10px;border-radius:6px;font-size:12.5px;color:var(--t1);white-space:nowrap;cursor:default}
+.dk-mi.on{background:var(--acc,#3b82f6);color:#fff}

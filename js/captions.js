@@ -235,6 +235,14 @@
     return { fontFamily: fams[0], font: fams[0] };
   }
   function loadFonts(cb) {
+    if (window.SiphonFonts) {   /* js/fonts.js: complete list (AE allFonts, or OS folders), no cap */
+      window.SiphonFonts.load(function () {
+        var fl = window.SiphonFonts.flat().filter(function (f) { return !f.dup; });
+        if (fl.length) { fonts = fl; fontsFromHost = true; }
+        if (cb) cb();
+      });
+      return;
+    }
     evCap('siphonCapFonts()', function (r) {
       var o = hostReply(r), list = null, i, seen = {}, out = [];
       if (o.ok) { try { list = JSON.parse(o.msg); } catch (e) { list = null; } }
@@ -347,6 +355,15 @@
 
   /* searchable font select (a short list popup: there can be hundreds of fonts) */
   function fontPicker() {
+    if (window.SiphonFonts) {   /* js/fonts.js picker: grouped by family, search, Recent, virtualised */
+      var sfw = window.SiphonFonts.picker({
+        getPs: function () { return S.style.font; }, getFamily: function () { return S.style.fontFamily || S.style.font; },
+        onPick: function (f) { S.style.font = f.ps; S.style.fontFamily = f.family; styleChanged(); }
+      });
+      sfw.className += ' cp-font';
+      syncs.push(function () { sfw.sync(); });
+      return sfw;
+    }
     var wrap = h('div', 'cp-font'), inp = h('input', 'cp-fontin'), list = h('div', 'cp-fontlist hide'), items = [], hi = 0, open = false;
     inp.type = 'text'; inp.placeholder = 'Search fonts'; inp.spellcheck = false; inp.setAttribute('aria-label', 'Font');
     function label(f) { return f.family + (f.style && !/^(regular|normal|roman|book)$/i.test(f.style) ? ' · ' + f.style : ''); }
@@ -378,6 +395,75 @@
     syncs.push(function () { if (!open) inp.value = curLabel(); });
     return wrap;
   }
+
+  /* Card drag-reorder shared by the Captions and Text tabs (same code in both files; first one loaded defines it).
+     Drag a card by its header (not its buttons) between .cp-left / .cp-right. Order saved in localStorage siphon.cardorder.<key>. */
+  if (!window.SiphonCardDrag) window.SiphonCardDrag = (function () {
+    function cid(card) { var a = (card.className || '').split(/\s+/), i; for (i = 0; i < a.length; i++) if (a[i] && a[i] !== 'cp-card') return a[i]; return ''; }
+    function cols(root) { return [root.querySelector('.cp-left'), root.querySelector('.cp-right')]; }
+    function save(root, key) {
+      var o = {}, cs = cols(root), i, k, ch;
+      for (i = 0; i < 2; i++) { if (!cs[i]) continue; o[i] = []; ch = cs[i].children; for (k = 0; k < ch.length; k++) if (ch[k].classList.contains('cp-card')) o[i].push(cid(ch[k])); }
+      try { window.localStorage.setItem('siphon.cardorder.' + key, JSON.stringify(o)); } catch (e) { }
+    }
+    function apply(root, key) {
+      var o = null, cs = cols(root), all = {}, i, k, j, ch;
+      try { o = JSON.parse(window.localStorage.getItem('siphon.cardorder.' + key) || 'null'); } catch (e) { o = null; }
+      if (!o) return;
+      for (i = 0; i < 2; i++) { if (!cs[i]) continue; ch = cs[i].children; for (k = 0; k < ch.length; k++) all[cid(ch[k])] = ch[k]; }
+      for (i = 0; i < 2; i++) {
+        if (!cs[i] || !o[i]) continue;
+        for (j = 0; j < o[i].length; j++) if (all[o[i][j]]) { cs[i].appendChild(all[o[i][j]]); delete all[o[i][j]]; }
+      }
+    }
+    function setup(root, key) {
+      var cs = cols(root); if (!cs[0] || !cs[1]) return;
+      apply(root, key);
+      var cards = root.querySelectorAll('.cp-card'), n;
+      for (n = 0; n < cards.length; n++) (function (card) {
+        var hd = card.querySelector('.cp-hd'); if (!hd) return;
+        hd.style.cursor = 'grab'; hd.style.touchAction = 'none'; hd.title = hd.title || 'Drag to move this card';
+        hd.addEventListener('pointerdown', function (ev) {
+          if (ev.button !== 0 || window.innerWidth < 640 || (ev.target.closest && ev.target.closest('button,input,select,textarea,.tog,.seg,.nf'))) return;
+          var sx = ev.clientX, sy = ev.clientY, on = false, ph = document.createElement('div'), r0 = card.getBoundingClientRect();
+          ph.className = 'cp-dropph';
+          try { hd.setPointerCapture(ev.pointerId); } catch (e) { }
+          function mv(e) {
+            var dx = e.clientX - sx, dy = e.clientY - sy, k, cont = null, kids = [], ref = null, r, i, d, bd = 1e9;
+            if (!on) {
+              if (Math.abs(dx) + Math.abs(dy) < 6) return;
+              on = true; ph.style.height = Math.max(44, r0.height) + 'px';
+              card.parentNode.insertBefore(ph, card);
+              card.style.cssText += ';position:fixed;z-index:50;pointer-events:none;opacity:.88;box-shadow:0 8px 24px rgba(0,0,0,.5);width:' + r0.width + 'px;height:' + r0.height + 'px;left:' + r0.left + 'px;top:' + r0.top + 'px;margin:0';
+              document.body.classList.add('tl-dragging');
+            }
+            card.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            for (i = 0; i < 2; i++) {
+              r = cs[i].getBoundingClientRect();
+              if (e.clientX >= r.left && e.clientX <= r.right) { cont = cs[i]; break; }
+              d = Math.abs((r.left + r.right) / 2 - e.clientX); if (d < bd) { bd = d; cont = cs[i]; }
+            }
+            for (k = 0; k < cont.children.length; k++) if (cont.children[k] !== card && cont.children[k] !== ph && cont.children[k].classList.contains('cp-card')) kids.push(cont.children[k]);
+            for (k = 0; k < kids.length; k++) { r = kids[k].getBoundingClientRect(); if (e.clientY < (r.top + r.bottom) / 2) { ref = kids[k]; break; } }
+            if (ref) { if (ph.nextSibling !== ref || ph.parentNode !== cont) cont.insertBefore(ph, ref); }
+            else if (ph.parentNode !== cont || ph.nextSibling !== null) cont.appendChild(ph);
+          }
+          function up() {
+            hd.removeEventListener('pointermove', mv); hd.removeEventListener('pointerup', up); hd.removeEventListener('pointercancel', up);
+            if (!on) return;
+            card.style.position = ''; card.style.zIndex = ''; card.style.pointerEvents = ''; card.style.opacity = ''; card.style.boxShadow = '';
+            card.style.width = ''; card.style.height = ''; card.style.left = ''; card.style.top = ''; card.style.margin = ''; card.style.transform = '';
+            document.body.classList.remove('tl-dragging');
+            if (ph.parentNode) { ph.parentNode.insertBefore(card, ph); ph.parentNode.removeChild(ph); }
+            save(root, key);
+            try { window.dispatchEvent(new Event('resize')); } catch (e) { }
+          }
+          hd.addEventListener('pointermove', mv); hd.addEventListener('pointerup', up); hd.addEventListener('pointercancel', up);
+        });
+      })(cards[n]);
+    }
+    return { setup: setup };
+  })();
 
   function card(cls, title) {
     var c = h('div', 'cp-card ' + cls), hd = h('div', 'cp-hd'), t = txt('span', 'cp-ht', title);
@@ -423,8 +509,6 @@
 
     /* ---- Controls ---- */
     ct = card('cp-ctl', 'Controls');
-    els.adv = btn('cp-hb', 'Advanced', function () { goAdvanced(); }); els.adv.title = 'SRT / VTT / TXT export and all Vaani options';
-    ct.head.appendChild(els.adv);
     els.cwrap = h('div', 'cp-cwrap'); els.cin = h('div', 'cp-cin');
 
     /* presets row (chips) and its inline name editor */
@@ -467,6 +551,9 @@
       segf('Position', 'position', [['top', 'Top'], ['middle', 'Mid'], ['bottom', 'Btm']], ['Top of the frame', 'Middle of the frame', 'Bottom of the frame']),
       nfield('Offset', 'offsetY', -400, 600, 1), nfield('Max width', 'maxWidthPct', 30, 100, 1)
     ]);
+    /* vertical layout only (css/vertical.css): section headers that collapse their fields; hidden in the wide layout */
+    function secHead(stk, title) { var b = txt('button', 'cp-sec', title); b.type = 'button'; b.onclick = function () { stk.classList.toggle('shut'); relayout(); }; stk.insertBefore(b, stk.firstChild); }
+    secHead(colA, 'Text'); secHead(colB, 'Outline and shadow'); secHead(colC, 'Box and position');
     r = h('div', 'cp-g3 cp-cols'); r.appendChild(colA); r.appendChild(colB); r.appendChild(colC);
     els.cin.appendChild(r);
     els.cwrap.appendChild(els.cin); ct.el.appendChild(els.cwrap);
@@ -480,6 +567,7 @@
     els.right.appendChild(ct.el);
 
     body.appendChild(els.left); body.appendChild(els.right);
+    try { if (window.SiphonDock) window.SiphonDock.mount(body, 'captions2', { fill: 'cp-pv' }); else window.SiphonCardDrag.setup(body, 'captions'); } catch (e) { }
 
     syncAll(); renderList(); renderPreview(); paintButtons();
     window.addEventListener('resize', relayout);
@@ -495,7 +583,17 @@
   }
   function fitControls() {
     var wrap = els.cwrap, cin = els.cin, W = wrap.clientWidth, H = wrap.clientHeight, i, s = SC[SC.length - 1], last = true;
+    var flow = false, pn = wrap.parentNode;
+    while (pn && pn !== document.body) { if (pn.className && String(pn.className).indexOf('dk-auto') >= 0) { flow = true; break; } pn = pn.parentNode; }
+    wrap.classList.toggle('flow', flow); cin.classList.toggle('flow', flow);
+    if (flow) {   /* docked as a content-sized panel: natural height, no scaling, 3 columns when wide enough */
+      W = wrap.clientWidth; if (W < 50) return;
+      cin.classList.toggle('c1', W < 400); cin.classList.toggle('c2', W >= 400 && W < 500); cin.classList.toggle('c3', W >= 500);
+      cin.style.transform = 'none'; cin.style.width = ''; cin.classList.remove('roomy'); wrap.classList.remove('clip');
+      return;
+    }
     if (W < 50 || H < 50) return;
+    cin.classList.toggle('c1', W < 400); cin.classList.toggle('c2', W >= 400 && W < 720); cin.classList.toggle('c3', W >= 720);   /* 1 / 2 / 3 control columns by card width */
     cin.style.transform = 'none'; cin.classList.add('roomy'); cin.style.width = W + 'px';
     if (cin.offsetHeight <= H) { cin.style.transformOrigin = '0 0'; wrap.classList.remove('clip'); return; }   /* plenty of room: roomier rows */
     cin.classList.remove('roomy');
@@ -525,15 +623,18 @@
   }
   function syncPreset() {
     if (!els.chips) return;
-    var ch = els.chips, i, cur = S.custom ? '' : S.preset, names = [];
-    ch.innerHTML = '';
+    var ch = els.chips, i, cur = S.custom ? '' : S.preset, names = [], sel = els.psel, o;
     BUILTIN.forEach(function (b) { names.push(b.name); });
     S.user.forEach(function (u) { names.push(u.name); });
-    if (S.custom) ch.appendChild(txt('span', 'cp-chip cust on', 'Custom'));
-    names.forEach(function (n) {
-      var b = btn('cp-chip' + (n === cur ? ' on' : '') + (isBuiltin(n) ? '' : ' mine'), n, function () { applyPreset(n); });
-      b.title = isBuiltin(n) ? 'Built-in preset' : 'Your preset'; ch.appendChild(b);
-    });
+    if (!sel) {
+      sel = els.psel = document.createElement('select'); sel.className = 'cp-psel'; sel.title = 'Caption preset';
+      sel.onchange = function () { if (sel.value) applyPreset(sel.value); };
+      ch.appendChild(sel);
+    }
+    sel.innerHTML = '';
+    if (S.custom) { o = document.createElement('option'); o.value = ''; o.textContent = 'Custom'; sel.appendChild(o); }
+    names.forEach(function (n) { o = document.createElement('option'); o.value = n; o.textContent = (isBuiltin(n) ? '' : '★ ') + n; sel.appendChild(o); });
+    sel.value = S.custom ? '' : cur;
     var userSel = !S.custom && !isBuiltin(S.preset) && !!presetStyle(S.preset);
     els.pRen.classList.toggle('hide', !userSel); els.pDel.classList.toggle('hide', !userSel);
   }
@@ -593,6 +694,8 @@
     if (!els.frame) return;
     var st = S.style, fw = info.width || 1920, fh = info.height || 1080;
     var cw = els.pvCard.clientWidth - 16, colH = els.left.clientHeight, maxH = Math.max(60, Math.round(colH * 0.4) - 44);
+    if (els.pvCard.parentNode && els.pvCard.parentNode.className.indexOf('dk-body') >= 0) maxH = Math.max(40, els.pvCard.clientHeight - 50);   /* docked: fit the panel */
+    else if (window.innerWidth < 640) maxH = Math.max(60, Math.round((window.innerHeight || 800) * 0.17) - 12);   /* vertical layout: sticky preview ~17% of the panel height */
     if (cw < 40) return;
     var pw = Math.max(60, Math.min(cw, maxH * fw / fh)), ph = Math.round(pw * fh / fw), sc = pw / fw;
     var fr = els.frame; fr.style.width = Math.round(pw) + 'px'; fr.style.height = ph + 'px'; els.pvWrap.style.height = ph + 'px';

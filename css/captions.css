@@ -133,6 +133,19 @@ button.cp-chip:hover{background:var(--s3);color:var(--t1)}
 .cp-srt:hover{background:var(--s3);color:var(--t1)}
 .cp-srt:disabled{opacity:.4}
 
+/* ---- Round 5 CAP: responsive control columns (class c1/c2/c3 set by fitControls from the card width) ---- */
+.cpx .cp-cin .cp-sec{display:block;width:100%;height:20px;padding:0 2px;margin:0;background:transparent;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--t3);text-align:left;cursor:default}
+.cpx .cp-cin .cp-psel{height:32px;font-size:13px}
+.cpx .cp-cin .cp-prow{flex-wrap:nowrap}
+.cpx .cp-cin .nf-l{white-space:normal;line-height:14px;font-size:12.5px}
+.cpx .cp-cin.c2 .cp-g3.cp-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}
+.cpx .cp-cin.c2 .cp-cols>.cp-stack:nth-child(3){grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;align-content:start}
+.cpx .cp-cin.c2 .cp-cols>.cp-stack:nth-child(3)>.cp-sec{grid-column:1/-1}
+.cpx .cp-cin.c3 .cp-g3.cp-cols{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.cpx .cp-cin.c1 .cp-g3,.cpx .cp-cin.c1 .cp-g3.cp-cols{grid-template-columns:minmax(0,1fr)}
+.cpx .cp-cin.c1 .cp-g3 .span2{grid-column:auto}
+.cpx .cp-cin.c1 .cp-cols>.cp-stack{display:flex}
+
 /* roomy rows when the panel is tall enough */
 .cp-cin.roomy,.cp-cin.roomy .cp-stack{gap:9px}
 .cp-cin.roomy .cp-g3{gap:9px}
@@ -158,3 +171,16 @@ button.cp-chip:hover{background:var(--s3);color:var(--t1)}
 .cpx .tstatus.bad{color:var(--err)}
 .cpx .tnote{flex:none;margin:6px 4px 0;font-size:12px;line-height:16px;color:var(--t3)}
 .cpx.off .nf,.cpx.off .cp-seg{pointer-events:none;opacity:.45}
+
+.cp-dropph{flex:none;border:2px dashed var(--accent);border-radius:12px;opacity:.7;box-sizing:border-box}
+.cp-hd{cursor:grab;user-select:none;-webkit-user-select:none}
+
+.cp-psel{flex:1 1 auto;min-width:0;width:100%;height:28px;padding:0 8px;border-radius:8px;border:0;background:var(--s2);color:var(--t1);font-size:12.5px;outline:none}
+.cp-psel:hover{background:var(--s3)}
+.cp-psel option{background:#1e1e1e;color:#ddd}
+
+/* docked content-sized Controls: in the normal flow, natural height */
+.cp-cwrap.flow{flex:none;height:auto}
+.cp-cin.flow{position:relative;left:auto;top:auto;width:auto}
+.cp-cin.flow .nf,.cp-cin.flow .cp-seg.tog{height:32px}
+.cp-cin.flow .cp-seg .seg{height:28px}

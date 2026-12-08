@@ -14,7 +14,7 @@
     grid: { rows: 4, cols: 6, gap: 0, step: 2, per: 1, order: 'reading', dir: 'in', flash: false, color: '#ffffff', seed: 1, trim: true }
   };
   var ORDERS = [
-    ['reading', 'Reading order'], ['reverse', 'Reverse reading'], ['columns', 'Columns'], ['rcolumns', 'Reverse columns'],
+    ['reading', 'Reading'], ['reverse', 'Reverse'], ['columns', 'Columns'], ['rcolumns', 'Reverse columns'],
     ['snake', 'Snake'], ['diagonal', 'Diagonal'], ['spiralin', 'Spiral in'], ['spiralout', 'Spiral out'],
     ['centerout', 'Centre out'], ['edgesin', 'Edges in'], ['random', 'Random']
   ];
@@ -90,7 +90,7 @@
     if (btn) { btn.classList.add('flash'); setTimeout(function () { btn.classList.remove('flash'); }, 260); }
     ev(fn + '("' + args + '")', function (r) {
       r = String(r || '');
-      if (r.indexOf('EvalScript error') === 0 || r === 'undefined' || r === '') { toast('Host returned: ' + JSON.stringify(r).slice(0, 120), 5000); return; }
+      if (r.indexOf('EvalScript error') === 0 || r === 'undefined' || r === '') { toast('Host not responding', 4500); return; }
       var i = r.indexOf('|'), tag = i < 0 ? r : r.slice(0, i), msg = i < 0 ? r : r.slice(i + 1);
       if (tag === 'OK') toast(msg || 'Done'); else toast(msg || 'Failed', 4500);
       poll();
@@ -216,6 +216,8 @@
   function gridLayout() {
     if (!els.prev || !els.gpv || !els.gleft) return;
     var cw = els.gpv.clientWidth - 18, colH = els.gleft.clientHeight, maxH = Math.max(60, Math.round(colH * 0.38) - 44);
+    if (els.gpv.parentNode && els.gpv.parentNode.className.indexOf('dk-body') >= 0) maxH = Math.max(90, els.gpv.clientHeight - 52);   /* docked: the Preview card is the fill panel, the 16:9 preview takes all of it */
+    else if (window.innerWidth < 640) maxH = Math.max(60, Math.round((window.innerHeight || 800) * 0.15) - 12);   /* vertical layout: sticky preview */
     if (cw < 40) return;
     var w = Math.max(60, Math.min(cw, maxH * 16 / 9));
     els.prev.style.width = Math.round(w) + 'px'; els.prev.style.height = Math.round(w * 9 / 16) + 'px';
@@ -223,31 +225,32 @@
 
   /* The Grid tab: Preview + Order (chips) on the left, Controls on the right. `body` is #gridBody; it is also the card record that the host code dims. */
   function buildGrid(body) {
-    var ui = API.ui, left = h('div', 'cp-left'), right = h('div', 'cp-right'), pc = gcard('g-pv', 'Preview'), oc = gcard('g-or', 'Order'), cc = gcard('g-ctl', 'Controls'), f;
+    var ui = API.ui, left = h('div', 'cp-left'), right = h('div', 'cp-right'), pc = gcard('g-pv', 'Preview'), oc = gcard('g-or', 'Order'), cc = gcard('g-ctl', 'Grid'), kc = gcard('g-opt', 'Options'), f;
     body.className = 'cpx'; els.gleft = left; els.gpv = pc.el;
     /* preview */
     els.prev = h('div', 'gprev2'); pc.el.appendChild(els.prev); left.appendChild(pc.el);
     /* order chips */
-    var og = h('div', 'g-chips'), ochips = {};
+    var og = h('div', 'gx-order'), ochips = {};
     function osync() { var k; for (k in ochips) if (ochips.hasOwnProperty(k)) ochips[k].classList.toggle('sel', k === S.grid.order); }
     ORDERS.forEach(function (o) {
-      var b = h('button', 'ta-chip', o[1]); b.type = 'button'; b.title = o[1];
+      var b = h('button', 'gx-chip', o[1]); b.type = 'button'; b.title = o[1];
       b.onclick = function () { S.grid.order = o[0]; save(); drawPreview(); showSeed(); osync(); };
       ochips[o[0]] = b; og.appendChild(b);
     });
     oc.el.appendChild(og); left.appendChild(oc.el); osync();
     /* controls */
-    var cells = h('div', 'g-cells');
+    var cells = h('div', 'gx-cells');
     function nf(label, key, min, max, step, tip) {
       var n = ui.num(label, min, max, step, clampInt(S.grid[key], min, max, DEF.grid[key]), '', function (v) { S.grid[key] = v; save(); drawPreview(); }, DEF.grid[key]);
       n.row.title = tip + '. ' + n.row.title; cells.appendChild(n.row); return n.row;
     }
     nf('Rows', 'rows', 1, 50, 1, 'Rows of cells'); nf('Columns', 'cols', 1, 50, 1, 'Columns of cells'); nf('Gap', 'gap', 0, 500, 1, 'Gap between cells in px');
     nf('Step', 'step', 0, 120, 1, 'Frames between steps'); nf('Per step', 'per', 1, 2500, 1, 'Cells revealed per step'); els.seedF = nf('Seed', 'seed', 1, 99999, 1, 'Random order seed (Random only)');
-    var dr = h('div', 'ta-segrow'), dl = h('span', 'ta-segl'), ds = ui.seg([['in', 'Reveal in'], ['out', 'Reveal out']], S.grid.dir, function (v) { S.grid.dir = v; save(); drawPreview(); }, 'cp-seg');
-    dl.textContent = 'Direction'; dr.appendChild(dl); dr.appendChild(ds.el); cells.appendChild(dr);
+    var opts = h('div', 'gx-opts'), dr = h('div', 'gx-dir'), dl = h('span', 'gx-lab'), ds = ui.seg([['in', 'Reveal in'], ['out', 'Reveal out']], S.grid.dir, function (v) { S.grid.dir = v; save(); drawPreview(); }, 'cp-seg');
+    dl.textContent = 'Direction'; dr.appendChild(dl); dr.appendChild(ds.el); opts.appendChild(dr);
+    var trow = h('div', 'gx-tgs'); opts.appendChild(trow);
     function tog(label, key, span, colorKey) {
-      var c = h('div', 'nf cc tg' + (span ? ' span2' : '')), col = null;
+      var c = h('div', 'nf cc tg'), col = null;
       c.tabIndex = 0; c.setAttribute('role', 'switch'); c.appendChild(h('i', 'cc-dot'));
       var l = h('span', 'nf-l'); l.textContent = label; c.appendChild(l);
       function paint() { var on = key === 'trim' ? S.grid.trim !== false : !!S.grid[key]; c.classList.toggle('on', on); c.setAttribute('aria-checked', on ? 'true' : 'false'); if (col) col.disabled = !on; }
@@ -259,13 +262,13 @@
       }
       function flip() { S.grid[key] = key === 'trim' ? !(S.grid.trim !== false) : !S.grid[key]; save(); paint(); }
       c.onclick = flip; c.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
-      paint(); cells.appendChild(c);
+      paint(); trow.appendChild(c);
     }
-    tog('Flash', 'flash', false, 'color'); tog('Trim to revealed layer', 'trim', true);
-    cc.el.appendChild(cells);
+    tog('Fill colour', 'flash', false, 'color'); tog('Trim', 'trim', true);
+    cc.el.appendChild(cells); kc.el.appendChild(opts);
 
-    var note = h('div', 'tnote hide', 'After Effects only'); note.setAttribute('data-note', 'grid'); cc.el.appendChild(note);
-    els.gstatus = h('div', 'tstatus', 'Connecting...'); cc.el.appendChild(els.gstatus);
+    var note = h('div', 'tnote hide', 'After Effects only'); note.setAttribute('data-note', 'grid'); kc.el.appendChild(note);
+    els.gstatus = h('div', 'tstatus', 'Connecting...'); kc.el.appendChild(els.gstatus);
     var arow = h('div', 'cp-arow'), go = h('button', 'primary cp-add', 'Build grid'); go.type = 'button'; els.go = go;
     go.onclick = function () {
       var g = S.grid, color = String(g.color || '#ffffff').replace('#', '');
@@ -275,15 +278,16 @@
         ';order=' + g.order + ';step=' + clampInt(g.step, 0, 120, 2) + ';per=' + clampInt(g.per, 1, 2500, 1) +
         ';dir=' + g.dir + ';flash=' + (g.flash ? 1 : 0) + ';color=' + color + ';seed=' + (parseInt(g.seed, 10) || 1) + ';trim=' + (g.trim === false ? 0 : 1) + ';divider=0');
     };
-    arow.appendChild(go); cc.el.appendChild(arow); right.appendChild(cc.el);
+    arow.appendChild(go); kc.el.appendChild(arow); right.appendChild(cc.el); right.appendChild(kc.el);
     body.appendChild(left); body.appendChild(right);
     body.setAttribute('data-id', 'grid');
     els.grid = body; els.gridNote = note;
     cardRecs.push({ id: 'grid', hosts: ['AE'], el: body, note: note });
     showSeed(); gridLayout(); drawPreview();
     window.addEventListener('resize', function () { gridLayout(); });
-    if (window.ResizeObserver) { try { new ResizeObserver(function () { gridLayout(); }).observe(body); } catch (e) {} }
+    if (window.ResizeObserver) { try { var gro = new ResizeObserver(function () { gridLayout(); }); gro.observe(body); gro.observe(pc.el); } catch (e) {} }
     setTimeout(gridLayout, 0);
+    try { if (window.SiphonDock) window.SiphonDock.mount(body, 'grid', { fill: 'g-pv', spec: { d: 'h', c: [{ d: 'v', c: ['g-pv', 'g-or'], r: [1, 0] }, { d: 'v', c: ['g-ctl', 'g-opt'], r: [0, 1] }], r: [1, 1] }, narrowSpec: { d: 'v', c: ['g-pv', 'g-or', 'g-ctl', 'g-opt'], r: [1, 1, 1, 1] } }); } catch (e) { }
     return body;
   }
 
@@ -319,10 +323,13 @@
   function paintStatus() {
     var txt, cls, k, ks = ['status', 'gstatus'], i;
     if (Date.now() < msgUntil) { txt = msgTxt; cls = msgCls; } else if (hintTxt) { txt = hintTxt; cls = ''; } else { txt = baseTxt; cls = baseCls; }
-    for (i = 0; i < ks.length; i++) { k = els[ks[i]]; if (k) { k.textContent = txt; k.className = 'tstatus' + (cls ? ' ' + cls : ''); } }
+    if (/^Host returned/.test(String(txt))) txt = 'No answer from the host app. Open a comp and try again.';   /* never show the raw debug text */
+    var isBase = !(Date.now() < msgUntil) && !hintTxt;
+    for (i = 0; i < ks.length; i++) { k = els[ks[i]]; if (k) { k.textContent = txt; k.title = isBase ? (baseTip || txt) : txt; k.style.display = txt ? '' : 'none'; k.className = 'tstatus' + (cls ? ' ' + cls : '') + (isBase && baseTip ? ' tname' : ''); } }
   }
   var msgTxt = '', msgCls = '';
-  function status(txt, cls) { baseTxt = txt; baseCls = cls || ''; paintStatus(); }
+  var baseTip = '';
+  function status(txt, cls, tip) { baseTxt = txt; baseCls = cls || ''; baseTip = tip || ''; paintStatus(); }
   /* every toast is shown in the status bar (red for 4 s on errors), never as a floating box that moves cards */
   function sink(msg, ms) {
     if (!active) return false;
@@ -349,17 +356,18 @@
       busy = false;
       r = String(r || '');
       if (r.indexOf('OK|') !== 0) {
-        if (!hintShown || !els.status || els.status.className.indexOf('bad') < 0) { status(r.indexOf('ERR|') === 0 ? r.slice(4) : 'Host returned: ' + JSON.stringify(r).slice(0, 120), 'bad'); }
+        if (!hintShown || !els.status || els.status.className.indexOf('bad') < 0) { status(r.indexOf('ERR|') === 0 ? r.slice(4) : '', 'bad'); }
         hintShown = true; return;
       }
       hintShown = false;
       var m = {}, parts = r.slice(3).split(';'), i, kv;
       for (i = 0; i < parts.length; i++) { kv = parts[i].indexOf('='); if (kv > 0) m[parts[i].slice(0, kv)] = parts[i].slice(kv + 1); }
       var n = parseInt(m.sel, 10) || 0;
+      /* just the comp / sequence name, faded; the full line is the tooltip */
       if (m.app === 'PPRO') {
-        status('Premiere · sequence \'' + (m.seq || '-') + '\' · ' + plural(n, 'clip', 'clips') + ' selected');
+        status(m.seq || 'No sequence open', '', 'Premiere \u00b7 sequence \'' + (m.seq || '-') + '\' \u00b7 ' + plural(n, 'clip', 'clips') + ' selected');
       } else {
-        status('After Effects · comp \'' + (m.comp || '-') + '\' · ' + plural(n, 'layer', 'layers') + ' selected');
+        status(m.comp || 'No comp open', '', 'After Effects \u00b7 comp \'' + (m.comp || '-') + '\' \u00b7 ' + plural(n, 'layer', 'layers') + ' selected');
       }
       if (m.app !== hostApp) applyHost(m.app === 'PPRO' ? 'PPRO' : 'AE');
       dimIdle(m.app === 'PPRO' ? -1 : n);
@@ -371,14 +379,12 @@
     if (built) return; built = true;
     var body = $('toolsBody');
     els.status = h('div', 'tstatus', 'Connecting...');
-    var strow = h('div', 'tstrow'), rst = h('button', 'tres', 'Reset layout'); rst.type = 'button';
-    rst.title = 'Put the cards back in their default places and sizes';
-    rst.onclick = resetLayout;
-    strow.appendChild(els.status); strow.appendChild(rst); body.appendChild(strow);
+    var strow = h('div', 'tstrow'); strow.appendChild(els.status); body.appendChild(strow);   /* layout reset lives in the header Layout button */
     var cards = h('div', 'tcards');
-    buildAlign(); buildAnchor();
+    /* Align, Anchor and Comp live in the layer wheel now (buildAlign/buildAnchor and tool-comp.js stay for reuse, no cards here) */
     var defs = TK ? TK.list() : [], i;
     for (i = 0; i < defs.length; i++) {
+      if (defs[i].id === 'comp') continue;
       (function (def) {
         var bd = h('div'), act = h('span', 'tact');
         if (API) API.head = act;
@@ -395,7 +401,25 @@
     els.cols = [C1, C2, C3]; els.cardsBox = cards;
     $('tools').classList.add('fit');
     body.appendChild(cards);
-    for (i = 0; i < cardRecs.length; i++) { if (cardRecs[i].id !== 'grid') { dragSetup(cardRecs[i].el); gripSetup(cardRecs[i].el, cardRecs[i].id); } }
+    if (window.SiphonDock) {
+      /* docking (js/dock.js): every card is a panel that can be split, stacked and resized like After Effects panels; host-only cards drop out of the layout */
+      var recs = [];
+      for (i = 0; i < cardRecs.length; i++) if (cardRecs[i].id !== 'grid') recs.push({ id: cardRecs[i].id, el: cardRecs[i].el, title: (cardRecs[i].el.querySelector('.tt') || {}).textContent || cardRecs[i].id });
+      cards.style.display = 'none';
+      els.dockBox = h('div', 'tdock tgrid'); body.appendChild(els.dockBox);
+      syncGone();
+      try {
+        els.dk = window.SiphonDock.mount(els.dockBox, 'tools', {
+          cards: recs,
+          hidden: function (id) { var j; for (j = 0; j < cardRecs.length; j++) if (cardRecs[j].id === id) return cardRecs[j].el.classList.contains('gone'); return false; },
+          content: true, oneCol: 440,
+          oneSpec: { d: 'v', r: [1, 0, 0, 0, 0, 0], c: ['graph', 'bounce', 'silence', 'carousel', 'proximity', 'compsaver'] },
+          narrowSpec: { d: 'h', r: [1, 1], c: [{ d: 'v', r: [1, 0, 0], c: ['graph', 'bounce', 'silence'] }, { d: 'v', r: [0, 0, 0], c: ['carousel', 'proximity', 'compsaver'] }] },
+          spec: { d: 'h', r: [1, 1, 1], c: [{ d: 'v', r: [1, 0], c: ['graph', 'bounce'] }, { d: 'v', r: [0, 1], c: ['carousel', 'proximity'] }, { d: 'v', r: [0, 1], c: ['silence', 'compsaver'] }] }
+        });
+      } catch (e) { els.dk = null; cards.style.display = ''; els.dockBox.parentNode.removeChild(els.dockBox); }
+    }
+    if (!els.dk) for (i = 0; i < cardRecs.length; i++) { if (cardRecs[i].id !== 'grid') { dragSetup(cardRecs[i].el); gripSetup(cardRecs[i].el, cardRecs[i].id); } }
     fit();
     window.addEventListener('resize', fit);
     if (window.ResizeObserver) { try { new ResizeObserver(fit).observe(body); } catch (e) {} }
@@ -409,7 +433,12 @@
       fitRaf = 0; doFit();
     });
   }
+  /* host-only cards get .gone (hidden); with the dock they also leave the layout */
+  function syncGone() {
+    for (var i = 0; i < cardRecs.length; i++) { var rec = cardRecs[i]; rec.el.classList.toggle('gone', !!(rec.hosts && rec.hosts.indexOf(hostApp) < 0 && rec.id !== 'grid' && hostApp)); }
+  }
   function doFit() {
+    if (els.dk) { syncGone(); els.dk.refresh(); return; }
     var g = els.cardsBox, body = $('toolsBody');
     if (!g || !body || !body.offsetParent) return;
     var availW = body.clientWidth, availH = body.clientHeight - (els.status ? els.status.offsetHeight + 14 : 0), i, s = SCALES[SCALES.length - 1], k, nat, cols = els.cols;
@@ -471,7 +500,7 @@
     for (k = 0; k < els.pair.children.length; k++) { id = els.pair.children[k].getAttribute('data-id'); if (id) o.pair.push(id); }
     Lay().o = o; save();
   }
-  function resetLayout() { S.layout = {}; save(); els.mode = null; var i; for (i = 0; i < cardRecs.length; i++) { cardRecs[i].el.style.flex = ''; cardRecs[i].el.style.height = ''; } if (els.cardsBox) els.cardsBox.style.gridTemplateColumns = ''; fit(); toast('Layout reset'); }
+  function resetLayout() { if (els.dk) { els.dk.reset(); toast('Layout reset'); return; } S.layout = {}; save(); els.mode = null; var i; for (i = 0; i < cardRecs.length; i++) { cardRecs[i].el.style.flex = ''; cardRecs[i].el.style.height = ''; } if (els.cardsBox) els.cardsBox.style.gridTemplateColumns = ''; fit(); toast('Layout reset'); }
   function dragSetup(card) {
     var hd = card.querySelector('.thead'); if (!hd) return;
     hd.addEventListener('pointerdown', function (ev) {
@@ -585,24 +614,39 @@
     else window.addEventListener('load', fn);
   }
 
+  /* ---------- Download tab as dockable panels: Search + Results (js/dock.js) ---------- */
+  function mountDownload() {
+    var sr = document.querySelector('.searchrow'), rs = $('results'), root, c1, c2;
+    if (!window.SiphonDock || !sr || !rs || $('dlDock')) return;
+    function mk(cls, title, el) { var c = h('div', 'cp-card ' + cls), hd = h('div', 'cp-hd'), t = h('span', 'cp-ht'); t.textContent = title; hd.appendChild(t); c.appendChild(hd); c.appendChild(el); return c; }
+    try {
+      root = h('div', 'dldock'); root.id = 'dlDock'; rs.parentNode.insertBefore(root, rs);
+      c1 = mk('dl-search', 'Search', sr); c2 = mk('dl-results', 'Results', rs);
+      window.SiphonDock.mount(root, 'download', { cards: [{ id: 'dl-search', el: c1, title: 'Search' }, { id: 'dl-results', el: c2, title: 'Results' }], spec: { d: 'v', r: [0.2, 0.8], c: ['dl-search', 'dl-results'] } });
+    } catch (e) { }
+  }
+
   /* ---------- mode switching ---------- */
   /* Modes: 'dl' (Download), 'tools', 'grid', 'tr' (Captions, js/captions.js; its Advanced view is js/transcribe.js, see sub()). Other scripts use window.SiphonModes
      (get / set / sub / onChange) instead of touching this switch. */
   var mode = 'dl', modeListeners = [], trSub = 'cap';   /* 'tr' has two views: 'cap' (Captions, js/captions.js) and 'adv' (Advanced = the Vaani tab, js/transcribe.js) */
-  var MODE_BTN = { dl: 'mDl', tools: 'mTools', grid: 'mGrid', tr: 'mTr', text: 'mText' };
+  var assetsMounted = false;
+  var MODE_BTN = { dl: 'mDl', tools: 'mTools', grid: 'mGrid', tr: 'mTr', text: 'mText', assets: 'mAssets' };
   var textMounted = false;
   function setMode(m) {
     if (!MODE_BTN[m]) m = 'dl';
     var tools = m === 'tools', grid = m === 'grid', other = m !== 'dl';
     var k;
     for (k in MODE_BTN) if ($(MODE_BTN[k])) $(MODE_BTN[k]).classList.toggle('on', k === m);
-    var hold = [document.querySelector('.searchrow'), $('results'), $('images'), $('player')], i;
+    var hold = [document.querySelector('.searchrow'), $('results'), $('images'), $('player'), $('dlDock')], i;
     for (i = 0; i < hold.length; i++) if (hold[i]) hold[i].classList.toggle(HOLD, other);
     $('tools').classList.toggle('hide', !tools);
     if ($('grid')) $('grid').classList.toggle('hide', !grid);
     if ($('transcribe')) $('transcribe').classList.toggle('hide', m !== 'tr' || trSub !== 'adv');
     if ($('captions')) $('captions').classList.toggle('hide', m !== 'tr' || trSub !== 'cap');
     if ($('text')) $('text').classList.toggle('hide', m !== 'text');
+    if ($('assets')) $('assets').classList.toggle('hide', m !== 'assets');
+    if (m === 'assets' && !assetsMounted && window.SiphonAssetsTab && typeof window.SiphonAssetsTab.mount === 'function') { assetsMounted = true; try { window.SiphonAssetsTab.mount($('assetsBody')); } catch (e) { assetsMounted = false; } }
     if (m === 'text' && !textMounted && window.SiphonTextTab && typeof window.SiphonTextTab.mount === 'function') { textMounted = true; try { window.SiphonTextTab.mount($('textBody')); } catch (e) { textMounted = false; } }
     try { localStorage.setItem(KEY_MODE, m); } catch (e) {}
     active = tools || grid;
@@ -627,9 +671,15 @@
 
   $('mDl').onclick = function () { setMode('dl'); };
   $('mTools').onclick = function () { setMode('tools'); };
+  mountDownload();
   if ($('mGrid')) $('mGrid').onclick = function () { setMode('grid'); };
   if ($('mTr')) $('mTr').onclick = function () { setMode('tr'); };
   if ($('mText')) $('mText').onclick = function () { setMode('text'); };
+  if ($('mAssets')) $('mAssets').onclick = function () { setMode('assets'); };
   var saved = ''; try { saved = localStorage.getItem(KEY_MODE) || ''; } catch (e) {}
-  if (saved === 'tools' || saved === 'grid' || saved === 'tr' || saved === 'text') setMode(saved);
+  if (saved === 'tools' || saved === 'grid' || saved === 'tr' || saved === 'text' || saved === 'assets') {
+    setMode(saved);
+    /* tab modules (text, assets) load after this script: once every script is in, mount a restored tab that was skipped */
+    if ((saved === 'text' && !textMounted) || (saved === 'assets' && !assetsMounted)) window.addEventListener('load', function () { if (mode === saved) setMode(saved); });
+  }
 })();

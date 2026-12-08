@@ -1,16 +1,35 @@
-/* Settings > Shortcuts tab. Theme variables only. */
+/* Settings > Shortcuts tab: one list, one row per feature. Theme variables only. */
 #setShortcuts{padding:0 0 8px;min-width:0}
-.sc-sec{margin:0 0 14px;min-width:0}
-.sc-h{margin-top:12px}
-.sc-sub{margin:0 0 8px}
-.sc-card{background:var(--s1);border-radius:12px;padding:2px 14px 14px;box-sizing:border-box;min-width:0}
-.sc-card .frow{margin-top:10px}
-.sc-keyrow{flex-wrap:wrap}
-.sc-kl{font-size:13px;color:var(--t1)}
-.sc-keys{display:flex;align-items:center;gap:6px;flex:0 1 auto;min-width:0}
-.sc-key{flex:1 1 auto;min-width:120px;max-width:220px;height:32px;min-height:32px;padding:0 12px;font-size:12px;font-variant-numeric:tabular-nums}
-.sc-mini{flex:none;height:32px;min-height:32px;padding:0 10px;font-size:12px}
-.sc-note{margin-top:8px}
-.sc-tools{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-.sc-act{flex:1 1 130px;height:32px;min-height:32px;padding:0 10px;font-size:12px}
-@media (max-width:380px){.sc-card{padding:2px 10px 12px}.sc-key{min-width:0}}
+.sc-list{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sc-row{position:relative;display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;
+  background:var(--s1);border-radius:12px;padding:12px 12px 12px 14px;box-sizing:border-box;min-width:0}
+.sc-main{display:flex;align-items:center;gap:10px;flex:1 1 150px;min-width:0}
+.sc-ico{flex:none;display:flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;background:var(--s2);color:var(--t1)}
+.sc-t{min-width:0}
+.sc-name{font-size:14px;line-height:18px;font-weight:500;color:var(--t1)}
+.sc-sub{font-size:12px;line-height:16px;color:var(--t2)}
+.sc-right{display:flex;align-items:center;gap:6px;flex:0 0 auto;margin-left:auto}
+.sc-key{flex:none;width:150px;height:34px;min-height:34px;padding:0 12px;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-dots{flex:none;width:34px;height:34px;padding:0;margin:0;display:flex;align-items:center;justify-content:center;
+  color:var(--t2);background:transparent;border:0;border-radius:8px;cursor:pointer}
+.sc-dots:hover{background:var(--s2);color:var(--t1)}
+.sc-dots.flash{color:var(--accent)}
+.wh-col{flex:none;width:34px;height:34px;padding:2px;box-sizing:border-box}
+.sc-notes{flex:1 0 100%;min-width:0}
+.sc-notes:empty{display:none}
+.sc-note{margin:0;font-size:12px;line-height:16px;color:var(--t2)}
+.sc-notes .sc-note:empty{display:none}
+.sc-notes .sc-note+.sc-note{margin-top:2px}
+.sc-chev{width:28px;height:28px;color:var(--t2)}
+.sc-chev svg{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.sc-chev.open svg{transform:rotate(180deg)}
+.sc-chev{transition:background-color .15s,color .15s}
+.sc-chev.open{color:var(--t1);background:var(--s2)}
+.sc-card{flex:1 0 100%;display:grid;grid-template-rows:0fr;opacity:0;margin-top:-8px;transition:grid-template-rows .2s cubic-bezier(.2,.8,.2,1),opacity .18s ease,margin-top .2s cubic-bezier(.2,.8,.2,1)}
+.sc-card.open{grid-template-rows:1fr;opacity:1;margin-top:0}
+.sc-card-in{min-height:0;overflow:hidden;display:flex;flex-wrap:wrap;gap:6px;padding:0 8px;background:var(--s2);border-radius:10px;box-sizing:border-box;transition:padding .2s cubic-bezier(.2,.8,.2,1)}
+.sc-card.open .sc-card-in{padding:8px}
+@media (prefers-reduced-motion:reduce){.sc-card,.sc-card-in,.sc-chev svg{transition:none}}
+.sc-mi{display:inline-flex;align-items:center;margin:0;padding:0 12px;height:30px;font:inherit;font-size:13px;color:var(--t1);background:var(--s1);border:0;border-radius:8px;cursor:pointer}
+.sc-mi:hover{background:var(--accent-lo)}
+@media (max-width:420px){.sc-key{width:120px}.sc-main{flex-basis:120px}}

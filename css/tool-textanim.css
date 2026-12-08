@@ -14,7 +14,7 @@
 .ta-ln.ta-u{display:block}
 
 /* preset chips */
-.ta-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(28px,1fr);gap:5px}
+.ta-grid{flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:minmax(28px,1fr);gap:5px;overflow-y:auto;align-content:stretch}
 .ta-chip{min-width:0;padding:0 6px;border-radius:8px;background:var(--s2);color:var(--t2);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background-color .12s,color .12s}
 .ta-chip:hover{background:var(--s3);color:var(--t1)}
 .ta-chip.sel{background:var(--accent-lo);color:var(--accent);font-weight:600}
@@ -26,3 +26,46 @@
 .ta-segrow .cp-seg.tog{flex:1 1 auto}
 .ta-cells .nf,.ta-cells .cp-seg.tog{height:36px}
 .ta-cells .cp-seg .seg{height:32px}
+
+/* user presets: save bar, user chips, context menu */
+.ta-savebtn{margin-left:auto}
+.ta-namebar{display:flex;align-items:center;gap:5px;margin-bottom:6px;min-width:0;flex-wrap:wrap}
+.ta-nameinp{flex:1 1 90px;min-width:0;height:28px;padding:0 8px;border-radius:8px;background:var(--s2);color:var(--t1);border:0;box-shadow:0 0 0 1px var(--line-2);font-size:12.5px}
+.ta-nameinp:focus{outline:none;box-shadow:0 0 0 1px var(--accent)}
+.ta-barbtn{height:28px;padding:0 10px;border-radius:8px;font-size:12px}
+.ta-barmsg{flex:1 1 100%;font-size:12px;color:var(--t2)}
+.ta-user{box-shadow:inset 0 0 0 1px var(--line-2)}
+.ta-menu{position:absolute;z-index:20;display:flex;flex-direction:column;min-width:96px;padding:4px;border-radius:10px;background:var(--s3);box-shadow:0 6px 20px rgba(0,0,0,.45),0 0 0 1px var(--line-2)}
+.ta-menu button{height:28px;padding:0 10px;border-radius:7px;background:transparent;color:var(--t1);font-size:12.5px;text-align:left}
+.ta-menu button:hover{background:var(--s2)}
+.ta-menu .ta-del{color:#ff6b6b}
+
+/* delete x on user chips, chip drag placeholder, card drag */
+.ta-chip{position:relative}
+.ta-x{position:absolute;top:1px;right:2px;width:16px;height:16px;line-height:15px;text-align:center;border-radius:8px;font-size:13px;color:var(--t2);background:var(--s3);opacity:0;transition:opacity .12s;cursor:pointer}
+.ta-user:hover .ta-x{opacity:1}
+.ta-x:hover{background:#ff6b6b;color:#fff}
+.ta-ph{border:2px dashed var(--accent);border-radius:8px;opacity:.6;box-sizing:border-box}
+.cp-dropph{flex:none;border:2px dashed var(--accent);border-radius:12px;opacity:.7;box-sizing:border-box}
+.tl-dragging,.tl-dragging *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
+
+/* ---- Round 5 TXT: docked 590x1010 layout. Preview short, presets 4 cols (3 narrow, 2 tiny) with full names wrapped to two lines, sliders 3 cols (2 narrow, 1 tiny), Apply pinned bottom ---- */
+.ta-frame{min-height:0}
+.ta-stage{font-size:18px;line-height:23px}
+#textBody .ta-grid,#textBody .dk-w2 .ta-grid{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-rows:minmax(26px,auto)!important;gap:4px;align-content:start;flex-wrap:nowrap}
+#textBody .dk-w2 .ta-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+#textBody .dk-w1 .ta-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+#textBody .ta-grid .ta-chip,#textBody .dk-w2 .ta-grid .ta-chip{flex:none;height:auto;min-height:26px;padding:2px 4px;border-radius:7px;white-space:normal;overflow:hidden;text-overflow:clip;line-height:14px;font-size:12px;text-align:center;display:flex;align-items:center;justify-content:center;word-break:normal;overflow-wrap:anywhere}
+#textBody .dk-w2 .ta-user{padding:3px 14px 3px 5px!important}
+#textBody .ta-ph,#textBody .dk-w2 .ta-grid .ta-ph{width:auto;height:auto;min-height:26px;border-radius:7px}
+#textBody .ta-x{opacity:0;top:1px;margin-top:0;right:2px}
+#textBody .ta-user:hover .ta-x{opacity:1}
+#textBody .dk-w2 .ta-x{opacity:1}
+.ta-ctl{min-height:0}
+.ta-cells{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 6px}
+.dk-w2 .ta-cells{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.dk-w1 .ta-cells{grid-template-columns:minmax(0,1fr)!important}
+.dk-w1 .ta-segrow{flex-wrap:wrap}
+.ta-cells .nf-l{white-space:normal;overflow:visible;text-overflow:clip;line-height:14px}
+.ta-ctl .cp-arow{flex:none}
+.ta-ctl .cp-status{flex:none}

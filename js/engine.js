@@ -1,4 +1,4 @@
-﻿/* Siphon engine - Node side (yt-dlp + ffmpeg wrapper). Works inside CEP and in plain node for testing. */
+/* Siphon engine - Node side (yt-dlp + ffmpeg wrapper). Works inside CEP and in plain node for testing. */
 (function () {
   const cp = require('child_process'), fs = require('fs'), path = require('path'), os = require('os'), https = require('https'), http = require('http');
 
@@ -9,8 +9,7 @@
     ytdlp: 'yt-dlp', ffmpeg: '', outDir: path.join(os.homedir(), 'Videos', 'Siphon'),
     quality: '1080', recode: false, cookiesBrowser: '', cookiesFile: '',
     autoImport: true, addToTimeline: true,
-    projectDirs: {},
-    vaultLog: ''
+    projectDirs: { 'sam altman metromediahouse': 'C:\\Users\\Yug\\Videos\\sam altman metro media house recreate' }
   };
   let S = Object.assign({}, defaults);
   try { fs.mkdirSync(DATA, { recursive: true }); S = Object.assign(S, JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))); } catch (e) {}
@@ -22,17 +21,6 @@
   function log(level, msg) {
     try { fs.appendFileSync(LOG_FILE, '[' + stamp() + '] ' + level + ' ' + msg + '\n'); } catch (e) {}
   }
-  function vaultLog(line) {
-    try {
-      if (!S.vaultLog) return;
-      fs.mkdirSync(path.dirname(S.vaultLog), { recursive: true });
-      if (!fs.existsSync(S.vaultLog)) {
-        fs.writeFileSync(S.vaultLog, '---\ntags: [siphon, logs]\n---\n# Siphon Download Log\nAuto-written by the Siphon panel. Newest entries at the bottom. Part of [[Siphon Plan]].\n\n');
-      }
-      fs.appendFileSync(S.vaultLog, line + '\n');
-    } catch (e) { log('WARN', 'vault log failed: ' + e.message); }
-  }
-
   function saveSettings(patch) {
     S = Object.assign(S, patch);
     try { fs.writeFileSync(SETTINGS_FILE, JSON.stringify(S, null, 2)); } catch (e) {}
@@ -63,17 +51,23 @@
   }
   const env = () => Object.assign({}, process.env, { PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' });
 
+  // yt-dlp binary: the copy kept up to date by js/ytdlp-update.js (DATA/bin) wins; otherwise whatever "yt-dlp" is on PATH.
+  const YT_BIN = path.join(DATA, 'bin', process.platform === 'win32' ? 'yt-dlp.exe' : 'yt-dlp');
+  const BIN = () => { try { if (fs.existsSync(YT_BIN) && fs.statSync(YT_BIN).size > 1e6) return YT_BIN; } catch (e) {} return S.ytdlp || 'yt-dlp'; };
+  // Tells the yt-dlp updater about a failure so it can offer an update (it decides whether the message looks like yt-dlp broke).
+  const ytFail = (msg, retry) => { try { if (typeof window !== 'undefined' && window.SiphonYtdlp) window.SiphonYtdlp.onError(String(msg || ''), retry); } catch (e) {} };
+
   function run(args, onOut) {
     return new Promise((resolve, reject) => {
-      log('CMD', S.ytdlp + ' ' + args.join(' '));
-      const p = cp.spawn(S.ytdlp, args, { windowsHide: true, env: env() });
+      log('CMD', BIN() + ' ' + args.join(' '));
+      const p = cp.spawn(BIN(), args, { windowsHide: true, env: env() });
       let out = '', err = '';
       p.stdout.on('data', d => { out += d; if (onOut) try { onOut(String(d)); } catch (e) {} });
       p.stderr.on('data', d => err += d);
-      p.on('error', e => reject(new Error('Cannot start yt-dlp (' + e.message + '). Set its path in Settings.')));
+      p.on('error', e => { const m = 'Cannot start yt-dlp (' + e.message + ')'; ytFail(m); reject(new Error(m)); });
       p.on('close', c => {
         if (c === 0) resolve(out);
-        else { const m = (err.trim().split('\n').filter(Boolean).pop() || 'yt-dlp exit ' + c); log('ERR', m); reject(new Error(m)); }
+        else { const m = (err.trim().split('\n').filter(Boolean).pop() || 'yt-dlp exit ' + c); log('ERR', m); ytFail(m); reject(new Error(m)); }
       });
     });
   }
@@ -258,7 +252,7 @@
     log('PIN', 'search "' + q + '" ' + (videosOnly ? 'videos' : 'all') + (bookmark ? ' (next page)' : ''));
     let j;
     try { j = await pinGetJson(url); }
-    catch (e) { log('ERR', 'pinterest search failed: ' + e.message); vaultLog('- FAIL ' + stamp() + ' | Pinterest search | "' + q + '" | ' + e.message); throw e; }
+    catch (e) { log('ERR', 'pinterest search failed: ' + e.message); throw e; }
     const rr = j.resource_response || {}, res = (rr.data && rr.data.results) || [];
     const items = [];
     res.forEach(p => {
@@ -286,7 +280,7 @@
     const dest = path.join(OUT(), 'pin_' + Date.now() + (path.extname(new URL(imageUrl).pathname) || '.jpg'));
     await fetchFile(imageUrl, dest);
     const rec = '- OK ' + stamp() + ' | Pinterest | image "' + String(title || '').replace(/[^\x20-\x7E]+/g, '') + '" | `' + dest + '`';
-    log('OK', rec); vaultLog(rec);
+    log('OK', rec);
     return dest;
   }
 
@@ -378,9 +372,9 @@
     if (trimmed) args.push('--download-sections', '*' + fmtT(job.start) + '-' + fmtT(job.end), '--force-keyframes-at-cuts');
     args.push(job.url);
 
-    log('CMD', S.ytdlp + ' ' + args.join(' '));
+    log('CMD', BIN() + ' ' + args.join(' '));
     cb.status && cb.status('Starting...');
-    const p = cp.spawn(S.ytdlp, args, { windowsHide: true, env: env() });
+    const p = cp.spawn(BIN(), args, { windowsHide: true, env: env() });
     let file = '', lastErr = '', cancelled = false;
     const startedAt = Date.now() - 3000;
     const onLine = l => {
@@ -398,22 +392,22 @@
     let buf = '';
     p.stdout.on('data', d => { buf += d; const parts = buf.split(/\r?\n/); buf = parts.pop(); parts.forEach(onLine); });
     p.stderr.on('data', d => String(d).split(/\r?\n/).forEach(onLine));
-    p.on('error', e => cb.error && cb.error('Cannot start yt-dlp: ' + e.message));
+    p.on('error', e => { const m = 'Cannot start yt-dlp: ' + e.message; ytFail(m, () => download(job, cb)); cb.error && cb.error(m); });
     p.on('close', async code => {
       if (cancelled) return cb.error && cb.error('Cancelled');
       if (code === 0 && (file = finalizeFile(file, startedAt))) {
         const rec = '- OK ' + stamp() + ' | ' + job.platform + ' | "' + (job.title || '') + '" | ' + (trimmed ? fmtT(job.start) + ' -> ' + fmtT(job.end) : 'full') + ' | ' + (job.mode === 'audio' ? 'WAV' : q + 'p MP4') + ' | `' + file + '`';
-        log('OK', rec); vaultLog(rec); return cb.done && cb.done(file);
+        log('OK', rec); return cb.done && cb.done(file);
       }
       // Pinterest image fallback
       if (job.platform === 'Pinterest' && /no video|unsupported|no video formats/i.test(lastErr + '')) {
         try { cb.status && cb.status('Fetching image...'); const f = await pinterestImage(job.url);
-          const rec = '- OK ' + stamp() + ' | Pinterest | image | `' + f + '`'; log('OK', rec); vaultLog(rec); return cb.done && cb.done(f);
+          const rec = '- OK ' + stamp() + ' | Pinterest | image | `' + f + '`'; log('OK', rec); return cb.done && cb.done(f);
         } catch (e) { lastErr = e.message; }
       }
       const msg = lastErr || ('yt-dlp exited with code ' + code);
       const rec = '- FAIL ' + stamp() + ' | ' + job.platform + ' | "' + (job.title || job.url) + '" | ' + msg;
-      log('ERR', rec); vaultLog(rec); cb.error && cb.error(msg);
+      log('ERR', rec); ytFail(msg, () => download(job, cb)); cb.error && cb.error(msg);
     });
     return { cancel() { cancelled = true; try { cp.exec('taskkill /pid ' + p.pid + ' /T /F'); } catch (e) {} } };
   }
@@ -422,7 +416,7 @@
     return new Promise(res => { cp.execFile(bin, [flag || '--version'], { windowsHide: true }, (e, so) => res(e ? null : String(so).split('\n')[0].trim())); });
   }
   async function doctor() {
-    return { ytdlp: await version(S.ytdlp), ffmpeg: await version(S.ffmpeg || 'ffmpeg', '-version'), node: await version('node') };
+    return { ytdlp: await version(BIN()), ffmpeg: await version(S.ffmpeg || 'ffmpeg', '-version'), node: await version('node') };
   }
   function reveal(file) { try { cp.exec('explorer.exe /select,"' + file + '"'); } catch (e) {} }
 
@@ -433,8 +427,9 @@
       const dir = path.dirname(decodeURIComponent(location.pathname).replace(new RegExp('^/([A-Za-z]:)'), '$1'));
       CE = require(path.join(dir, 'js', 'chunkengine.js'));
       let ff = S.ffmpeg || 'ffmpeg'; try { if (fs.existsSync(ff) && fs.statSync(ff).isDirectory()) ff = path.join(ff, 'ffmpeg.exe'); } catch (x) {}
-      CE.configure({ ytdlp: S.ytdlp, ffmpeg: ff });
+      CE.configure({ ffmpeg: ff });
     }
+    CE.configure({ ytdlp: BIN() });
     return CE;
   }
   const chunkInfo = url => new Promise((res, rej) => chunkLib().chunkInfo(url, (e, i) => e ? rej(e) : res(i)));
@@ -443,7 +438,7 @@
     let h; const promise = new Promise((res, rej) => { h = chunkLib().fetchChunk(info, t, opts || {}, (e, p) => e ? rej(e) : res(p)); });
     return { promise, cancel: () => { try { h && h.cancel && h.cancel(); } catch (x) {} } };
   }
-  const Engine = { get settings() { return S; }, saveSettings, setProjectDir, search, searchPinterest, downloadPinImage, previewFile, previewYT, fallbackPreview: previewYT, chunkInfo, fetchChunk, ytPlayerUrl, info, streamUrl, download, doctor, reveal, platformOf, fmtT, log, vaultLog, stamp, logFile: LOG_FILE };
+  const Engine = { get settings() { return S; }, dataDir: DATA, ytdlpPath: BIN, ytdlpManagedPath: YT_BIN, saveSettings, setProjectDir, search, searchPinterest, downloadPinImage, previewFile, previewYT, fallbackPreview: previewYT, chunkInfo, fetchChunk, ytPlayerUrl, info, streamUrl, download, doctor, reveal, platformOf, fmtT, log, stamp, logFile: LOG_FILE };
   if (typeof window !== 'undefined') window.Engine = Engine;
   if (typeof module !== 'undefined') module.exports = Engine;
 })();

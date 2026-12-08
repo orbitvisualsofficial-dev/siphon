@@ -243,3 +243,7 @@ h2{font-size:18px;line-height:24px;font-weight:600;letter-spacing:-.01em;margin:
   .primary.big{margin-top:8px}
   .grp{margin-bottom:8px}
 }
+
+/* round 5 fix: the search field reads as an input again (darker fill + border inside the card) */
+.omni input{background:var(--black);box-shadow:inset 0 0 0 1px var(--line-2)}
+.omni input:focus{background:var(--black);box-shadow:0 0 0 2px var(--accent)}

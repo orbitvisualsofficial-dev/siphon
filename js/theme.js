@@ -97,8 +97,8 @@
     o.accent = normHex(t.accent) || d.accent;
     o.tone = typeof t.tone === 'number' && isFinite(t.tone) ? clamp(Math.round(t.tone), 0, 100) : d.tone;
     o.text = (t.text === 0 || t.text === 1 || t.text === 2) ? t.text : d.text;
-    o.round = ROUND[t.round] ? t.round : d.round;
-    o.motion = MOTION.hasOwnProperty(t.motion) ? t.motion : d.motion;
+    o.round = d.round;   /* corner roundness / motion are no longer settings */
+    o.motion = d.motion;
     return o;
   }
 
@@ -311,21 +311,6 @@
     return box;
   }
 
-  function buildPreview() {
-    var pv = el('div', 'ap-prev');
-    var card = el('div', 'ap-prev-card');
-    card.appendChild(el('div', 'ap-prev-title', 'Preview'));
-    card.appendChild(el('div', 'ap-prev-meta', 'Card text and secondary text'));
-    var btn = el('button', 'ap-prev-btn', 'Download'); btn.type = 'button'; btn.tabIndex = -1;
-    card.appendChild(btn);
-    var tl = el('div', 'ap-prev-tl');
-    tl.appendChild(el('div', 'ap-prev-range'));
-    tl.appendChild(el('div', 'ap-prev-h ap-prev-h1'));
-    tl.appendChild(el('div', 'ap-prev-h ap-prev-h2'));
-    pv.appendChild(card); pv.appendChild(tl);
-    return pv;
-  }
-
   function syncUI() {
     if (!ui.built) return;
     var id;
@@ -337,7 +322,6 @@
     ui.custom.className = 'ap-custom' + (current.preset === 'custom' ? '' : ' hide');
     var k;
     for (k in ui.ctl) if (ui.ctl.hasOwnProperty(k) && ui.ctl[k]._sync) ui.ctl[k]._sync();
-    ui.round._sync(); ui.motion._sync();
     if (current.preset === 'custom') checkContrast(); else showWarn('');
   }
 
@@ -349,7 +333,7 @@
 
     /* tabs */
     var tog = el('div', 'tog');
-    var secs = [['general', 'General', gen], ['appearance', 'Appearance', app], ['shortcuts', 'Shortcuts', document.getElementById('setShortcuts')]];
+    var secs = [['general', 'General', gen], ['appearance', 'Appearance', app], ['shortcuts', 'Shortcuts', document.getElementById('setShortcuts')], ['apikey', 'API key', document.getElementById('setApiKey')]];
     var tabBtns = [];
     tog.setAttribute('role', 'group'); tog.setAttribute('aria-label', 'Settings section');
     function setHide(node, hide) {
@@ -374,21 +358,17 @@
       tog.appendChild(b);
     });
     tabs.appendChild(tog);
+    /* open the Settings drawer on a tab, e.g. SiphonSettings.show('apikey') from Assets > Sounds */
+    window.SiphonSettings = { show: function (which) {
+      var dr = document.getElementById('settings'), bt = document.getElementById('btnSettings');
+      if (dr && dr.className.indexOf('hide') >= 0 && bt) bt.click();
+      showTab(which);
+    } };
 
     /* appearance body */
     app.appendChild(el('div', 'ap-h', 'Presets'));
     app.appendChild(buildTiles());
     app.appendChild(buildCustom());
-
-    ui.round = seg([['sharp', 'Sharp'], ['default', 'Default'], ['soft', 'Soft']], function () { return current.round; },
-      function (v) { patch({ round: v }); }, 'Corner roundness');
-    ui.motion = seg([['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']], function () { return current.motion; },
-      function (v) { patch({ motion: v }); }, 'Motion');
-    app.appendChild(field('Corner roundness', ui.round));
-    app.appendChild(field('Motion', ui.motion));
-
-    app.appendChild(el('div', 'ap-h', 'Live preview'));
-    app.appendChild(buildPreview());
 
     var rst = el('button', 'ap-reset', 'Reset to Midnight'); rst.type = 'button';
     on(rst, 'click', reset);
