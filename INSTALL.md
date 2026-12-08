@@ -8,24 +8,43 @@ Siphon is an unsigned Adobe CEP panel. Installing it means two things: copy the 
 - Node.js is recommended: yt-dlp uses it to solve YouTube challenges
 - Optional, for the Captions tab: the bundled Vaani transcriber (Windows, see [vaani/README.md](vaani/README.md))
 
-## Windows 10/11
+## Windows 10/11 (use PowerShell)
+
+> Run these in **Windows PowerShell**. The `chmod` / `./install-mac.sh` commands further down are for Mac only and will fail on Windows.
+
+One line, no git needed (downloads Siphon, installs the panel, enables unsigned panels):
 
 ```powershell
-git clone https://github.com/orbitvisualsofficial-dev/siphon.git
-cd siphon
-powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 | iex
 ```
 
-`scripts/install.ps1` copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel` and sets `PlayerDebugMode=1` for `CSXS.9` to `CSXS.12`.
+To also install yt-dlp and ffmpeg with winget, run the same script with `-Deps`:
+
+```powershell
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1))) -Deps
+```
+
+Or from a clone. **Do not clone inside `C:WindowsSystem32`** (that is where an Administrator PowerShell starts): go to your home folder first.
+
+```powershell
+cd $HOME
+git clone https://github.com/orbitvisualsofficial-dev/siphon.git
+cd siphon
+powershell -ExecutionPolicy Bypass -File install-win.ps1 -Deps
+```
+
+The script copies the panel to `%APPDATA%AdobeCEPextensionscom.siphon.panel` and sets `PlayerDebugMode=1` for `CSXS.9` to `CSXS.12`. (`scriptsinstall.ps1` still works too.)
 
 Manual install:
-1. For each of 9, 10, 11, 12 run: `reg add "HKCU\Software\Adobe\CSXS.<n>" /v PlayerDebugMode /t REG_SZ /d 1 /f`
-2. Copy `index.html`, `CSXS`, `css`, `google`, `helper`, `js`, `jsx` into `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel`.
+1. For each of 9, 10, 11, 12 run: `reg add "HKCUSoftwareAdobeCSXS.<n>" /v PlayerDebugMode /t REG_SZ /d 1 /f`
+2. Copy `index.html`, `CSXS`, `css`, `google`, `helper`, `js`, `jsx` into `%APPDATA%AdobeCEPextensionscom.siphon.panel`.
 3. Install the tools: `winget install yt-dlp.yt-dlp Gyan.FFmpeg OpenJS.NodeJS`
 
 The `helper/` folder holds the Windows shortcut helper (global hotkeys, mouse side buttons). It is started by the panel and can be switched off in Settings.
 
-## macOS 11+
+## macOS 11+ (use Terminal, Mac only)
+
+> These commands are for a Mac. On Windows use the section above.
 
 ```bash
 git clone https://github.com/orbitvisualsofficial-dev/siphon.git
