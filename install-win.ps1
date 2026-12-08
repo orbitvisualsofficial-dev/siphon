@@ -1,4 +1,4 @@
-﻿# Siphon installer for Windows 10/11 (Windows PowerShell 5.1 or PowerShell 7). No git needed.
+# Siphon installer for Windows 10/11 (Windows PowerShell 5.1 or PowerShell 7). No git needed.
 #
 # Install or update (paste into PowerShell, any folder, Administrator not needed):
 #   irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 | iex
