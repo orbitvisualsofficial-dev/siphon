@@ -10,7 +10,7 @@
     ytdlp: P ? P.bin('yt-dlp') : 'yt-dlp', ffmpeg: '', outDir: path.join(os.homedir(), 'Videos', 'Siphon'),
     quality: '1080', recode: false, cookiesBrowser: '', cookiesFile: '',
     autoImport: true, addToTimeline: true,
-    projectDirs: { 'sam altman metromediahouse': 'C:\\Users\\Yug\\Videos\\sam altman metro media house recreate' }
+    projectDirs: {}
   };
   let S = Object.assign({}, defaults);
   try { fs.mkdirSync(DATA, { recursive: true }); S = Object.assign(S, JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'))); } catch (e) {}

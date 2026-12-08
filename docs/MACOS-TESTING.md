@@ -1,15 +1,15 @@
 # Siphon on macOS: install and test guide
 
-This file is written for an AI assistant (Claude Code or similar) helping a Mac user install and test **Siphon**, an Adobe CEP panel for After Effects and Premiere Pro. It was built on Windows and **has never been run on a Mac**, so your job is to install it, exercise it, and report exactly what works and what does not.
+This file is written for an AI assistant (Claude Code or similar) helping a Mac user install and test **Siphon**, an Adobe CEP panel for After Effects and Premiere Pro. It was built on Windows and **has had little testing on a Mac**, so your job is to install it, exercise it, and report exactly what works and what does not.
 
 ## 0. What you need
 - macOS 11 or newer, After Effects and/or Premiere Pro 2022 or newer (CEP 9+; older may work).
 - Homebrew (https://brew.sh) for ffmpeg, yt-dlp and node.
-- This repo, branch `mac-support`.
+- This repo (default branch).
 
 ## 1. Install
 ```bash
-git clone -b mac-support https://github.com/orbitvisualsofficial-dev/siphon.git
+git clone https://github.com/orbitvisualsofficial-dev/siphon.git
 cd siphon
 chmod +x install-mac.sh
 ./install-mac.sh --deps        # installs ffmpeg, yt-dlp, node via Homebrew, copies the panel, enables unsigned panels

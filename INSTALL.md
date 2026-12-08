@@ -1,0 +1,49 @@
+# Installing Siphon
+
+Siphon is an unsigned Adobe CEP panel. Installing it means two things: copy the panel into the per-user CEP extensions folder as `com.siphon.panel`, and turn on `PlayerDebugMode` so Adobe loads unsigned panels. This guide is written so a person or an AI assistant can follow it step by step.
+
+## Requirements
+- After Effects and/or Premiere Pro (CEP 9+, recent CC versions)
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org/) (on `PATH`, or set the paths in Siphon Settings)
+- Node.js is recommended: yt-dlp uses it to solve YouTube challenges
+- Optional, for the Captions tab: the bundled Vaani transcriber (Windows, see [vaani/README.md](vaani/README.md))
+
+## Windows 10/11
+
+```powershell
+git clone https://github.com/orbitvisualsofficial-dev/siphon.git
+cd siphon
+powershell -ExecutionPolicy Bypass -File scripts\install.ps1
+```
+
+`scripts/install.ps1` copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel` and sets `PlayerDebugMode=1` for `CSXS.9` to `CSXS.12`.
+
+Manual install:
+1. For each of 9, 10, 11, 12 run: `reg add "HKCU\Software\Adobe\CSXS.<n>" /v PlayerDebugMode /t REG_SZ /d 1 /f`
+2. Copy `index.html`, `CSXS`, `css`, `google`, `helper`, `js`, `jsx` into `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel`.
+3. Install the tools: `winget install yt-dlp.yt-dlp Gyan.FFmpeg OpenJS.NodeJS`
+
+The `helper/` folder holds the Windows shortcut helper (global hotkeys, mouse side buttons). It is started by the panel and can be switched off in Settings.
+
+## macOS 11+
+
+```bash
+git clone https://github.com/orbitvisualsofficial-dev/siphon.git
+cd siphon
+chmod +x install-mac.sh
+./install-mac.sh --deps
+```
+
+`install-mac.sh` copies the panel to `~/Library/Application Support/Adobe/CEP/extensions/com.siphon.panel`, runs `defaults write com.adobe.CSXS.<6..12> PlayerDebugMode 1`, and (with `--deps`) installs ffmpeg, yt-dlp and node with Homebrew. Update with `git pull && ./install-mac.sh`; remove with `./install-mac.sh --uninstall`.
+
+Mac notes: the global shortcut helper and the Vaani transcriber are Windows only; shortcuts still work while the panel has focus. For a Mac test checklist see [docs/MACOS-TESTING.md](docs/MACOS-TESTING.md).
+
+## After installing
+1. Fully quit (Cmd+Q on Mac) and restart After Effects / Premiere Pro.
+2. Open **Window > Extensions > Siphon**.
+3. Check the tool health in Settings; set yt-dlp / ffmpeg paths if they are not found.
+
+## Troubleshooting
+- **Siphon is missing from Window > Extensions:** `PlayerDebugMode` is not set for your CEP version, or the folder name is not exactly `com.siphon.panel`. The panel must sit directly in the extensions folder with `CSXS/manifest.xml` inside it.
+- **Blank panel:** attach Chrome DevTools. The panel ships a `.debug` file with ports 8088 (After Effects) and 8089 (Premiere): open `http://localhost:8088` or `http://localhost:8089` in Chrome. Logs are in `%APPDATA%\Siphon\siphon.log` (Windows) or `~/Library/Application Support/Siphon/siphon.log` (Mac).
+- **ffmpeg / yt-dlp not found:** install them (see above) or set full paths in Settings.

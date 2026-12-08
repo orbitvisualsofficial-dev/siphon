@@ -1,5 +1,5 @@
 /* Siphon Transcribe mode: Vaani (local Whisper transcriber) inside the panel.
-   Vaani stays the engine (C:\Users\Yug\LocalTranscriber, read-only here). This file starts/reuses/stops its server on
+   Vaani stays the engine (a local LocalTranscriber install, read-only here). This file starts/reuses/stops its server on
    127.0.0.1:8765 and re-creates Vaani's UI on top of its /api/jobs API. Plain ES5, no globals, no global key handlers.
    All server calls go through node's http (no Origin header): the server answers 403 to a file:// page's fetch/XHR. */
 (function () {
@@ -8,7 +8,7 @@
 
   var HOST = '127.0.0.1', PORT = 8765;
   try { var tp = parseInt(process.env.SIPHON_TRANSCRIBE_TEST_PORT, 10); if (tp > 1024 && tp < 65536) PORT = tp; } catch (e) {}   /* smoke tests only; never set in normal use */
-  var DEFAULT_DIR = 'C:\\Users\\Yug\\LocalTranscriber';
+  var DEFAULT_DIR = (function () { try { return require('path').join(require('os').homedir(), 'LocalTranscriber'); } catch (e) { return 'LocalTranscriber'; } })();
   var START_TIMEOUT_MS = 60000;          // wait for /api/health after starting the engine
   var IDLE_MS = 10 * 60 * 1000;          // stop an engine Siphon started after this long with no job and the tab unused
   var KEY_TR = 'siphon.transcribe';

@@ -1,4 +1,4 @@
-/* Siphon Assets tab: Yug's saved-assets library (images, video, audio, .aep, .mogrt, .ffx) + the Sounds section (js/sfx.js).
+/* Siphon Assets tab: saved-assets library (images, video, audio, .aep, .mogrt, .ffx) + the Sounds section (js/sfx.js).
    Mounted once by tools.js via window.SiphonAssetsTab.mount(#assetsBody). Storage: <dataDir>/assets/{index.json,files/,thumbs/}.
    Exposes window.SiphonAssets { place, ffmpeg, fileUrl, playUrl, stopAudio, kindOf, j, reveal } for sfx.js. Host work lives in jsx/assets.jsx. */
 (function () {

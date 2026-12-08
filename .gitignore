@@ -20,3 +20,9 @@ vaani/models/
 vaani/tmp/
 __pycache__/
 .pytest_cache/
+
+# dev-only logging and editor files
+obsidian*
+*.log
+.vscode/
+.idea/

@@ -10,7 +10,7 @@
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function extDir() {
-    try { var p = window.__adobe_cep__.getSystemPath('extension'); return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); } catch (e) { return ''; }
+    try { if (window.SiphonPlatform) return window.SiphonPlatform.extDir(); var p = window.__adobe_cep__.getSystemPath('extension'); return decodeURI(String(p)).replace(/^file:\/+/, '').split('\\').join('/'); } catch (e) { return ''; }
   }
   function host() { try { return window.CS ? window.CS.host() : 'BROWSER'; } catch (e) { return 'BROWSER'; } }
   function isRegular(s) { return !s || /^(regular|normal|roman|book)$/i.test(s); }

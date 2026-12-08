@@ -1,8 +1,8 @@
 ﻿# Siphon
 
-A Windows CEP panel for **Adobe After Effects** and **Adobe Premiere Pro** that puts a download manager, motion tools, text animation, captions and a layer/effect launcher in one dockable panel.
+A CEP panel for Windows and macOS for **Adobe After Effects** and **Adobe Premiere Pro** that puts a download manager, motion tools, text animation, captions and a layer/effect launcher in one dockable panel.
 
-> Screenshots: add images to [`screenshots/`](screenshots/) and link them here.
+> Screenshots are coming; see [`screenshots/`](screenshots/).
 
 ## Features
 
@@ -25,6 +25,12 @@ Search YouTube, Pinterest or images, or paste a link. Preview the video, set In/
 ### Captions tab
 Transcribe audio/video with the bundled Vaani engine (local Whisper, nothing leaves your PC), edit words and lines, choose from caption style presets (Clean, Bold Pop, Boxed, Minimal and more) with saved custom styles, place captions on the timeline/comp, or export **SRT**.
 
+### Assets, Sounds and Fonts
+A saved-assets library (images, video, audio, `.aep`, `.mogrt`, `.ffx`) with tags, search and one-click import, plus a Sounds section for browsing and auditioning a folder of sound effects, and a font picker.
+
+### More tools
+Comp and precomp helpers, text decompose (to words), silence cutter (ffmpeg), comp saver with thumbnails, and a vertical-video mode.
+
 ### Grid tab
 Build grid transitions from layers/clips.
 
@@ -35,33 +41,24 @@ Image search inside the panel (Bing / DuckDuckGo by default; optional **Serper**
 Settings: output folder, yt-dlp / ffmpeg paths, cookies, import behaviour, appearance themes (accent, colours) and the **Shortcuts** page where every action can be bound to a key combo or a mouse side button.
 
 ## Requirements
-- Windows 10/11, After Effects and/or Premiere Pro (CEP 6+; tested on recent CC versions)
+- Windows 10/11 or macOS 11+, After Effects and/or Premiere Pro (CEP 6+; tested on recent CC versions)
 - [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [ffmpeg](https://ffmpeg.org/) on PATH (or set in Settings)
 - Optional, for the Captions tab: the bundled **Vaani** local transcriber in [`vaani/`](vaani/) (Whisper large-v3-turbo, Python 3.12, NVIDIA GPU recommended). Setup: [vaani/README.md](vaani/README.md). Siphon starts it automatically on `127.0.0.1:8765`; the folder is configurable in the Captions Advanced view (default `%USERPROFILE%\LocalTranscriber`, so copy or point it to the `vaani` folder).
 
 ## Install
-
-1. **Enable unsigned CEP panels (PlayerDebugMode).** Run in PowerShell:
-   ```powershell
-   foreach ($v in 9..12) { reg add "HKCU\Software\Adobe\CSXS.$v" /v PlayerDebugMode /t REG_SZ /d 1 /f }
-   ```
-2. **Copy the panel** to the extensions folder as `com.siphon.panel`:
-   ```
-   %APPDATA%\Adobe\CEP\extensions\com.siphon.panel
-   ```
-   (copy `index.html`, `CSXS`, `css`, `js`, `jsx`, `helper`, `google`)
-3. Restart After Effects / Premiere Pro and open **Window > Extensions > Siphon**.
-
-Shortcut: run `scripts/install.ps1` to do steps 1 and 2 for you.
+Short version: clone the repo, then run `scriptsinstall.ps1` (Windows) or `./install-mac.sh --deps` (macOS), restart the Adobe app and open **Window > Extensions > Siphon**. Full steps, manual install and troubleshooting: **[INSTALL.md](INSTALL.md)**.
 
 ## Shortcut helper (hotkeys and mouse side buttons)
-`helper/` contains a small PowerShell/C# helper (`siphon-keys.ps1`, `overlay.cs`) started by the panel to power the layer wheel, FX console and global hotkeys. It uses the standard `RegisterHotKey` API (no keyboard hook), only registers keys while After Effects or Premiere is in front, supports mouse side buttons (`XButton1` / `XButton2`) by polling their state, makes no network calls and writes no files. Disable it in **Settings > General > Siphon shortcut helper**. Details and protocol: [helper/README.txt](helper/README.txt).
+`helper/` contains a small PowerShell/C# helper (`siphon-keys.ps1`, `overlay.cs`) started by the panel to power the layer wheel, FX console and global hotkeys. It uses the standard `RegisterHotKey` API (no keyboard hook; Windows only), only registers keys while After Effects or Premiere is in front, supports mouse side buttons (`XButton1` / `XButton2`) by polling their state, makes no network calls and writes no files. Disable it in **Settings > General > Siphon shortcut helper**. Details and protocol: [helper/README.txt](helper/README.txt).
 
 ## Data and privacy
 Settings, caption styles and optional image-search API keys are stored in `%APPDATA%\Siphon\`, never in this repo. Keys are sent only to their own API host.
 
 ## Disclaimer
 Only download content you own or have permission to use, and respect each platform's terms.
+
+## Contributing
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 MIT - see [LICENSE](LICENSE).

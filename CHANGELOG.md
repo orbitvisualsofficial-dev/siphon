@@ -1,4 +1,9 @@
-﻿# Changelog
+# Changelog
+
+## Unreleased
+- macOS support: platform layer (`js/platform.js`), `install-mac.sh`, tool lookup for Homebrew paths.
+- Assets tab with a Sounds section, font picker, comp and decompose tools, silence cutter, comp saver, vertical-video mode, tools-tab polish, automatic yt-dlp updates.
+- Added INSTALL.md, CONTRIBUTING.md and issue templates.
 
 ## 1.0.0
 Initial public release.
