@@ -1,8 +1,9 @@
-# Siphon installer for Windows (PowerShell 5.1+). No git needed.
+﻿# Siphon installer for Windows (PowerShell 5.1+). No git needed.
 #   irm https://raw.githubusercontent.com/orbitvisualsofficial-dev/siphon/main/install-win.ps1 | iex
 # Or, from a cloned repo:  powershell -ExecutionPolicy Bypass -File install-win.ps1 [-Deps]
 # Copies the panel to %APPDATA%\Adobe\CEP\extensions\com.siphon.panel and sets PlayerDebugMode (unsigned panels).
 param([switch]$Deps)
+& {
 $ErrorActionPreference = 'Stop'
 $dst = Join-Path $env:APPDATA 'Adobe\CEP\extensions\com.siphon.panel'
 $src = $null
@@ -31,3 +32,4 @@ if ($missing.Count) {
   } else { Write-Host 'winget not found: install yt-dlp and ffmpeg manually.' }
 }
 Write-Host 'Now fully restart After Effects / Premiere Pro, then open Window > Extensions > Siphon.'
+}
