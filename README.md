@@ -1,6 +1,6 @@
 ﻿# Siphon
 
-A CEP panel for Windows and macOS for **Adobe After Effects** and **Adobe Premiere Pro** that puts a download manager, motion tools, text animation, captions and a layer/effect launcher in one dockable panel.
+A CEP panel for Windows and macOS, for **Adobe After Effects** and **Adobe Premiere Pro** that puts a download manager, motion tools, text animation, captions and a layer/effect launcher in one dockable panel.
 
 > Screenshots are coming; see [`screenshots/`](screenshots/).
 
@@ -46,7 +46,7 @@ Settings: output folder, yt-dlp / ffmpeg paths, cookies, import behaviour, appea
 - Optional, for the Captions tab: the bundled **Vaani** local transcriber in [`vaani/`](vaani/) (Whisper large-v3-turbo, Python 3.12, NVIDIA GPU recommended). Setup: [vaani/README.md](vaani/README.md). Siphon starts it automatically on `127.0.0.1:8765`; the folder is configurable in the Captions Advanced view (default `%USERPROFILE%\LocalTranscriber`, so copy or point it to the `vaani` folder).
 
 ## Install
-Short version: clone the repo, then run `scriptsinstall.ps1` (Windows) or `./install-mac.sh --deps` (macOS), restart the Adobe app and open **Window > Extensions > Siphon**. Full steps, manual install and troubleshooting: **[INSTALL.md](INSTALL.md)**.
+Short version: clone the repo, then run `scripts\install.ps1` (Windows) or `./install-mac.sh --deps` (macOS), restart the Adobe app and open **Window > Extensions > Siphon**. Full steps, manual install and troubleshooting: **[INSTALL.md](INSTALL.md)**.
 
 ## Shortcut helper (hotkeys and mouse side buttons)
 `helper/` contains a small PowerShell/C# helper (`siphon-keys.ps1`, `overlay.cs`) started by the panel to power the layer wheel, FX console and global hotkeys. It uses the standard `RegisterHotKey` API (no keyboard hook; Windows only), only registers keys while After Effects or Premiere is in front, supports mouse side buttons (`XButton1` / `XButton2`) by polling their state, makes no network calls and writes no files. Disable it in **Settings > General > Siphon shortcut helper**. Details and protocol: [helper/README.txt](helper/README.txt).
