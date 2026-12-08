@@ -33,7 +33,7 @@ cd siphon
 powershell -ExecutionPolicy Bypass -File install-win.ps1 -Deps
 ```
 
-The script copies the panel to `%APPDATA%AdobeCEPextensionscom.siphon.panel` and sets `PlayerDebugMode=1` for `CSXS.9` to `CSXS.12`. (`scriptsinstall.ps1` still works too.)
+The script copies the panel to `%APPDATA%\Adobe\CEP\extensions\com.siphon.panel` and sets `PlayerDebugMode=1` for `CSXS.9` to `CSXS.12`. (`scripts\install.ps1` still works too.)
 
 Manual install:
 1. For each of 9, 10, 11, 12 run: `reg add "HKCU\Software\Adobe\CSXS.<n>" /v PlayerDebugMode /t REG_SZ /d 1 /f`
